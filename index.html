@@ -7,20 +7,27 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   :root{
-    --ink:#eae7e0;
-    --ink-dim:#9c9892;
-    --panel:#17171a;
-    --panel-2:#1f1f23;
-    --line: rgba(234,231,224,0.10);
-    --accent:#c9a24b;
-    --accent-dim: rgba(201,162,75,0.18);
-    --danger:#c0645a;
-    --viewport-bg:#dedad2;
-    --radius:2px;
+    --ink:#ffffff;
+    --ink-dim:#cccccc;
+    --ink-dimmer:#7a7a7a;
+    --panel:#272729;
+    --panel-2:#2a2a2c;
+    --line: rgba(255,255,255,0.12);
+    --accent:#2997ff;
+    --accent-dim: rgba(41,151,255,0.16);
+    --danger:#ff453a;
+    --viewport-bg:#f5f5f7;
+    --radius-xs:5px;
+    --radius:8px;
+    --radius-md:11px;
+    --radius-pill:9999px;
+    --radius-lg:18px;
+    --font-display:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Pretendard','Apple SD Gothic Neo',system-ui,sans-serif;
+    --font-text:'SF Pro Text',-apple-system,BlinkMacSystemFont,'Pretendard','Apple SD Gothic Neo',system-ui,sans-serif;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;height:100%;background:var(--panel);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Segoe UI",sans-serif;
+    font-family:var(--font-text);font-weight:400;
     -webkit-font-smoothing:antialiased;overflow:hidden;}
   #app{display:flex;height:100vh;width:100vw;}
 
@@ -31,36 +38,44 @@
     overflow-y:auto;
   }
   .brand{ padding:22px 22px 16px 22px;border-bottom:1px solid var(--line); }
-  .brand-eyebrow{font-size:10.5px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;}
-  .brand-title{font-size:18px;font-weight:600;letter-spacing:-0.01em;}
-  .brand-sub{font-size:12px;color:var(--ink-dim);margin-top:4px;line-height:1.5;}
+  .brand-eyebrow{font-size:10.5px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;font-weight:400;}
+  .brand-title{font-family:var(--font-display);font-size:18px;font-weight:600;letter-spacing:-0.374px;}
+  .brand-sub{font-size:12px;color:var(--ink-dim);margin-top:4px;line-height:1.43;letter-spacing:-0.12px;}
 
   .panel-section{padding:20px 22px;border-bottom:1px solid var(--line);}
   .panel-section.hidden{display:none;}
-  .sec-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .zone.hidden{display:none;}
+  .footer-actions.hidden{display:none;}
+  .sec-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:12px;display:flex;align-items:center;gap:8px;font-weight:400;}
   .sec-label .num{width:16px;height:16px;border:1px solid var(--ink-dim);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:var(--ink-dim);}
 
-  label.field-label{display:block;font-size:12px;color:var(--ink-dim);margin:12px 0 6px 0;}
+  label.field-label{display:block;font-size:12px;color:var(--ink-dim);margin:12px 0 6px 0;letter-spacing:-0.12px;}
   label.field-label:first-child{margin-top:0;}
   input[type=text], input[type=number]{
     width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--font-text);
     padding:8px 10px;font-size:13px;border-radius:var(--radius);outline:none;
+    transition:border-color .15s;
   }
   input[type=number]:focus, input[type=text]:focus{border-color:var(--accent);}
+  input[type=number]:focus-visible, input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
 
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
-    padding:9px 14px;font-size:12.5px;letter-spacing:.02em;
+    padding:9px 14px;font-size:12.5px;letter-spacing:-0.224px;font-family:var(--font-text);font-weight:400;
     background:transparent;border:1px solid var(--line);color:var(--ink);
-    border-radius:var(--radius);cursor:pointer;transition:border-color .15s,background .15s;
+    border-radius:var(--radius);cursor:pointer;transition:border-color .15s,background .15s,transform .08s;
     width:100%;
   }
   .btn:hover{border-color:var(--accent);}
+  .btn:active{transform:scale(0.95);}
   .btn.active{border-color:var(--accent);background:var(--accent-dim);}
-  .btn:disabled{opacity:.5;cursor:not-allowed;}
-  .btn-primary{background:var(--accent);border-color:var(--accent);color:#171208;font-weight:600;}
-  .btn-primary:hover{background:#dbb457;}
-  .btn-primary:disabled{background:var(--panel-2);border-color:var(--line);color:var(--ink-dim);cursor:not-allowed;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;color:var(--ink-dimmer);}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#ffffff;font-weight:400;font-size:13px;
+    padding:11px 22px;border-radius:var(--radius-pill);}
+  .btn-primary:hover{background:var(--accent);filter:brightness(1.08);}
+  .btn-primary:disabled{background:var(--panel-2);border-color:var(--line);color:var(--ink-dimmer);cursor:not-allowed;filter:none;}
   .btn-row{display:flex;gap:8px;margin-top:10px;}
   .btn-row .btn{flex:1;}
   .btn-danger:hover{border-color:var(--danger);color:var(--danger);}
@@ -74,16 +89,17 @@
   }
   .upload-drop:hover{border-color:var(--accent);color:var(--ink);}
 
-  .hint{font-size:11px;color:var(--ink-dim);line-height:1.6;margin-top:10px;}
+  .hint{font-size:11px;color:var(--ink-dim);line-height:1.43;letter-spacing:-0.12px;margin-top:10px;}
 
   .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0;}
   .toggle-row .tlabel{font-size:12.5px;}
   .switch{position:relative;width:36px;height:20px;flex:none;}
   .switch input{opacity:0;width:0;height:0;}
-  .slider-tg{position:absolute;cursor:pointer;inset:0;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;transition:.15s;}
+  .slider-tg{position:absolute;cursor:pointer;inset:0;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius-pill);transition:.15s;}
   .slider-tg:before{content:"";position:absolute;height:14px;width:14px;left:2px;top:2px;background:var(--ink-dim);border-radius:50%;transition:.15s;}
   .switch input:checked + .slider-tg{background:var(--accent-dim);border-color:var(--accent);}
   .switch input:checked + .slider-tg:before{transform:translateX(16px);background:var(--accent);}
+  .switch input:focus-visible + .slider-tg{outline:2px solid var(--accent);outline-offset:2px;}
 
   #artwork-list, #figure-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:220px;overflow-y:auto;}
   .art-item{
@@ -92,8 +108,8 @@
   }
   .art-item:hover{border-color:var(--ink-dim);}
   .art-item.selected{border-color:var(--accent);background:var(--accent-dim);}
-  .art-item.multi-selected{border-color:var(--accent);background:rgba(201,162,75,0.10);}
-  .art-item img{width:34px;height:34px;object-fit:cover;border-radius:1px;flex:none;background:#000;}
+  .art-item.multi-selected{border-color:var(--accent);background:rgba(41,151,255,0.10);}
+  .art-item img{width:34px;height:34px;object-fit:cover;border-radius:var(--radius-xs);flex:none;background:#000;}
   .fig-swatch{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,0.2);}
   .art-item .art-name{font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .art-item .art-del{font-size:14px;color:var(--ink-dim);}
@@ -128,48 +144,48 @@
     flex-direction:column;gap:14px;
   }
   #floorplan-stage.hidden{display:none;}
-  #fp-canvas-wrap{position:relative;box-shadow:0 12px 40px rgba(0,0,0,0.28);}
+  #fp-canvas-wrap{position:relative;border:1px solid var(--line);}
   #fp-canvas{display:block;background:#fff;cursor:crosshair;touch-action:none;}
-  #fp-empty{ color:#8f8b83;text-align:center;font-size:13px;line-height:1.8; }
-  #fp-empty b{color:#4a463f;display:block;font-size:15px;margin-bottom:6px;font-weight:600;}
+  #fp-empty{ color:var(--ink-dimmer);text-align:center;font-size:13px;line-height:1.43; }
+  #fp-empty b{color:#1d1d1f;display:block;font-size:15px;margin-bottom:6px;font-weight:600;font-family:var(--font-display);}
 
   #three-container{position:absolute;inset:0;}
   #three-container.hidden{display:none;}
   #three-container canvas{display:block;}
 
   .viewport-hud{
-    position:absolute;top:18px;left:18px;background:rgba(23,23,26,0.82);backdrop-filter:blur(6px);
-    color:var(--ink);padding:10px 14px;border-radius:var(--radius);font-size:11.5px;line-height:1.7;
+    position:absolute;top:18px;left:18px;background:rgba(39,39,41,0.82);backdrop-filter:blur(6px);
+    color:var(--ink);padding:10px 14px;border-radius:var(--radius);font-size:11.5px;line-height:1.43;
     border:1px solid rgba(255,255,255,0.08);pointer-events:none;
   }
-  .viewport-hud b{color:var(--accent);}
+  .viewport-hud b{color:var(--accent);font-weight:400;}
 
   #dist-hud{
-    position:absolute;top:18px;right:18px;background:rgba(23,23,26,0.88);backdrop-filter:blur(6px);
+    position:absolute;top:18px;right:18px;background:rgba(39,39,41,0.88);backdrop-filter:blur(6px);
     color:var(--ink);padding:12px 16px;border-radius:var(--radius);font-size:12px;
     border:1px solid rgba(255,255,255,0.08);display:none;min-width:190px;
   }
   #dist-hud.show{display:block;}
   #dist-hud .dh-title{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:8px;}
   #dist-hud .dh-row{display:flex;justify-content:space-between;padding:3px 0;}
-  #dist-hud .dh-row span.v{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;}
+  #dist-hud .dh-row span.v{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;}
 
   #lens-hud{
-    position:absolute;bottom:18px;left:18px;background:rgba(23,23,26,0.88);backdrop-filter:blur(6px);
+    position:absolute;bottom:18px;left:18px;background:rgba(39,39,41,0.88);backdrop-filter:blur(6px);
     color:var(--ink);padding:12px 16px;border-radius:var(--radius);font-size:12px;
     border:1px solid rgba(255,255,255,0.08);min-width:220px;
   }
   #lens-hud.hidden{display:none;}
   #lens-hud .lh-title{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:8px;display:flex;justify-content:space-between;}
-  #lens-hud .lh-title span.v{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;}
-  #lens-hud input[type="range"]{width:100%;}
+  #lens-hud .lh-title span.v{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;}
+  #lens-hud input[type="range"]{width:100%;accent-color:var(--accent);}
 
   #screenshot-flash{ position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s; }
 
-  .modal-overlay{position:fixed;inset:0;background:rgba(10,10,10,0.6);display:flex;align-items:center;justify-content:center;z-index:100;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;}
   .modal-overlay.hidden{display:none;}
-  .modal-box{width:300px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4);}
-  .modal-title{font-size:14px;font-weight:600;margin-bottom:4px;}
+  .modal-box{width:300px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px;}
+  .modal-title{font-family:var(--font-display);font-size:14px;font-weight:600;letter-spacing:-0.224px;margin-bottom:4px;}
   .modal-sub{font-size:11.5px;color:var(--ink-dim);margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .modal-preview-wrap{width:100%;height:120px;border:1px solid var(--line);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0e0e10;margin-bottom:4px;}
   .modal-preview-wrap img{max-width:100%;max-height:100%;object-fit:contain;}
@@ -183,16 +199,40 @@
   /* ---- 아코디언(접기/펼치기) ---- */
   .panel-section .sec-label{cursor:pointer;user-select:none;margin-bottom:0;}
   .panel-section .sec-label:hover{color:var(--ink);}
-  .panel-section .sec-label .chev{margin-left:auto;font-size:9px;color:var(--ink-dim);transition:transform .15s;flex:none;}
+  .panel-section .sec-label .chev{margin-left:auto;font-size:15px;color:var(--ink-dim);transition:transform .15s;flex:none;}
   .panel-section.collapsed .sec-label .chev{transform:rotate(-90deg);}
   .panel-section .panel-body{margin-top:14px;}
   .panel-section.collapsed .panel-body{display:none;}
 
   /* ---- 부가 설정을 묶는 서브 카드 ---- */
-  .sub-card{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-top:14px;background:rgba(255,255,255,0.02);}
+  .sub-card{border:1px solid var(--line);border-radius:var(--radius-lg);padding:14px;margin-top:14px;background:rgba(255,255,255,0.03);}
   .sub-card > .field-label:first-child{margin-top:0;}
   .sub-card-title{font-size:11px;color:var(--ink-dim);letter-spacing:.06em;margin-bottom:10px;text-transform:uppercase;}
   .sub-card + .sub-card{margin-top:10px;}
+
+  /* ===== 사이드바 구역(zone) 재구성 ===== */
+  .zone{border-bottom:1px solid var(--line);}
+  .zone-label{
+    padding:16px 22px 10px;
+    font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+  }
+  .zone-label .chev{margin-left:auto;font-size:15px;color:var(--ink-dim);transition:transform .15s;flex:none;}
+  .zone.collapsed .zone-label .chev{transform:rotate(-90deg);}
+  .zone.collapsed .zone-body{display:none;}
+  .zone-body{padding-bottom:4px;}
+  .zone-body > .panel-section{border-bottom:none;padding:8px 22px 14px;}
+  .zone-body > .panel-section:first-child{padding-top:0;}
+  .inspector-empty{padding:0 22px 16px;color:var(--ink-dim);font-size:12px;line-height:1.43;}
+  .zone-body:has(#selected-panel.show) #inspector-empty-hint,
+  .zone-body:has(#island-wall-panel.show) #inspector-empty-hint{display:none;}
+
+  .tab-row{display:flex;gap:4px;padding:0 22px;margin-bottom:2px;}
+  .tab-btn{
+    flex:1;background:transparent;border:none;border-bottom:2px solid var(--line);
+    color:var(--ink-dim);font-size:11.5px;letter-spacing:-0.12px;font-family:var(--font-text);padding:9px 2px;cursor:pointer;
+  }
+  .tab-btn.active{color:var(--ink);border-bottom-color:var(--accent);}
 
   /* ---- 고급 설정(details) ---- */
   details.adv{margin-top:10px;}
@@ -204,7 +244,7 @@
   details.adv > .adv-body{margin-top:10px;}
 
   /* ---- 선택 항목 인스펙터(그림/가벽) 패널 강조 ---- */
-  #selected-panel, #island-wall-panel{border-left:2px solid var(--accent);background:var(--panel-2);}
+  #selected-panel, #island-wall-panel{border-left:2px solid var(--accent);background:var(--panel-2);border-radius:0 var(--radius) var(--radius) 0;}
 
   /* ---- 뷰포트 조작 힌트 바 접기 ---- */
   .viewport-hud{padding-right:28px;}
@@ -227,6 +267,9 @@
       <a class="btn" id="btn-user-guide" href="https://blog.naver.com/sobumsoo23/224393282201" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;margin-top:10px;">📖 사용 설명서 보기</a>
     </div>
 
+    <div class="zone" id="zone-resume">
+      <div class="zone-label">기존 작업 불러오기<span class="chev">▾</span></div>
+      <div class="zone-body">
     <div class="panel-section">
       <button class="btn" id="btn-load-scene">저장된 공간 불러오기 (.json)</button>
       <input type="file" id="scene-file-input" accept="application/json,.json">
@@ -239,6 +282,8 @@
           <button class="btn" id="btn-drive-refresh">목록 새로고침</button>
         </div>
         <div id="drive-preset-list" class="hint">불러오는 중…</div>
+      </div>
+    </div>
       </div>
     </div>
 
@@ -307,8 +352,15 @@
       </div>
     </div>
 
-    <div class="panel-section hidden" id="step2">
-      <div class="sec-label"><span class="num">2</span>그림 추가<span class="chev">▾</span></div>
+    <div class="zone hidden" id="zone-add">
+      <div class="zone-label">추가하기<span class="chev">▾</span></div>
+      <div class="zone-body">
+        <div class="tab-row">
+          <button class="tab-btn active" id="tab-btn-art" data-tab="art">그림</button>
+          <button class="tab-btn" id="tab-btn-fig" data-tab="fig">인체 모형</button>
+        </div>
+    <div class="panel-section hidden" id="step2" data-tab-pane="art">
+      <div class="sec-label">그림 추가<span class="chev">▾</span></div>
       <div class="panel-body">
       <div class="upload-drop" id="art-upload-btn">그림 이미지 추가하기</div>
       <input type="file" id="art-file-input" accept="image/*" multiple>
@@ -353,6 +405,28 @@
       </div>
     </div>
 
+    <div class="panel-section hidden" id="step-figures" data-tab-pane="fig">
+      <div class="sec-label">인체 모형 추가<span class="chev">▾</span></div>
+      <div class="panel-body">
+      <div class="btn-row">
+        <button class="btn" id="btn-add-male">성인 남성</button>
+        <button class="btn" id="btn-add-female">성인 여성</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-add-child">어린이</button>
+      </div>
+      <div class="hint">평균 신장 참고용 모형입니다 (성인 남성 약 172cm · 성인 여성 약 160cm · 어린이 약 115cm, 6~7세 기준). 3D 공간에서 클릭 후 드래그하면 바닥 위에서 자유롭게 옮길 수 있어요.</div>
+      <div id="figure-list"></div>
+      </div>
+    </div>
+
+      </div>
+    </div>
+
+    <div class="zone hidden" id="zone-inspector">
+      <div class="zone-label">선택 항목<span class="chev">▾</span></div>
+      <div class="zone-body">
+        <div class="inspector-empty" id="inspector-empty-hint">그림·인체모형·가벽·벽을 3D 화면에서 클릭하면 여기서 세부 설정을 편집할 수 있어요.</div>
     <div class="panel-section hidden" id="selected-panel">
       <div class="sec-label">선택한 그림 — <span id="sel-name" style="color:var(--ink);text-transform:none;letter-spacing:0;"></span><span class="chev">▾</span></div>
 
@@ -372,9 +446,39 @@
       <input type="number" id="sel-d-cm" min="0.1" max="30" step="0.1" value="2">
       <div class="hint">그림의 실제 깊이를 조절합니다. 옆면에서 보았을 때 두께가 보이도록 3D로 표현됩니다.</div>
 
+      <div class="toggle-row" style="margin-top:14px;">
+        <span class="tlabel">선택한 그림 벽에 자석처럼 붙이기</span>
+        <label class="switch">
+          <input type="checkbox" id="snap-toggle" checked>
+          <span class="slider-tg"></span>
+        </label>
+      </div>
+      <div class="hint">그림을 선택한 뒤 설정하세요. 그림마다 따로 적용됩니다. 켜두면 드래그할 때 가장 가까운 벽면에 달라붙고, 끄면 공간 안 어디든 자유롭게 옮길 수 있어요. (Ctrl/Cmd로 여러 그림을 선택하면 한꺼번에 바뀝니다)</div>
+
       <label class="field-label">회전</label>
       <input type="range" id="rotate-slider" min="-180" max="180" value="0" step="1">
       <div class="slider-val"><span id="rotate-val">0</span>°</div>
+
+      <div id="rotation-panel" style="display:none;">
+        <div class="sub-card">
+          <div class="sub-card-title">선택한 그림 기울기 (°)</div>
+          <div class="size-grid" style="grid-template-columns:1fr 1fr 1fr;">
+            <div>
+              <label class="field-label" style="color:#e53935;">X</label>
+              <input type="number" id="rot-x" step="1" disabled>
+            </div>
+            <div>
+              <label class="field-label" style="color:#43a047;">Y</label>
+              <input type="number" id="rot-y" step="1" disabled>
+            </div>
+            <div>
+              <label class="field-label" style="color:#1e66f5;">Z</label>
+              <input type="number" id="rot-z" step="1" disabled>
+            </div>
+          </div>
+          <div class="hint">기즈모의 회전 핸들을 끌면 값이 실시간으로 바뀌고, 숫자를 직접 입력해도 그림이 그 각도로 회전합니다. 그림이 선택되어 있어야 입력할 수 있어요.</div>
+        </div>
+      </div>
 
       <div class="toggle-row" style="margin-top:14px;">
         <span class="tlabel">높이 고정</span>
@@ -413,64 +517,6 @@
       </div>
     </div>
 
-    <div class="panel-section hidden" id="step3">
-      <div class="sec-label"><span class="num">3</span>배치 옵션<span class="chev">▾</span></div>
-      <div class="panel-body">
-      <div class="toggle-row">
-        <span class="tlabel">선택한 그림 벽에 자석처럼 붙이기</span>
-        <label class="switch">
-          <input type="checkbox" id="snap-toggle" checked>
-          <span class="slider-tg"></span>
-        </label>
-      </div>
-      <div class="hint">그림을 선택한 뒤 설정하세요. 그림마다 따로 적용됩니다. 켜두면 드래그할 때 가장 가까운 벽면에 달라붙고, 끄면 공간 안 어디든 자유롭게 옮길 수 있어요. (Ctrl/Cmd로 여러 그림을 선택하면 한꺼번에 바뀝니다)</div>
-
-      <div id="rotation-panel" style="display:none;">
-        <div class="sub-card">
-          <div class="sub-card-title">선택한 그림 기울기 (°)</div>
-          <div class="size-grid" style="grid-template-columns:1fr 1fr 1fr;">
-            <div>
-              <label class="field-label" style="color:#e53935;">X</label>
-              <input type="number" id="rot-x" step="1" disabled>
-            </div>
-            <div>
-              <label class="field-label" style="color:#43a047;">Y</label>
-              <input type="number" id="rot-y" step="1" disabled>
-            </div>
-            <div>
-              <label class="field-label" style="color:#1e66f5;">Z</label>
-              <input type="number" id="rot-z" step="1" disabled>
-            </div>
-          </div>
-          <div class="hint">기즈모의 회전 핸들을 끌면 값이 실시간으로 바뀌고, 숫자를 직접 입력해도 그림이 그 각도로 회전합니다. 그림이 선택되어 있어야 입력할 수 있어요.</div>
-        </div>
-      </div>
-      </div>
-    </div>
-
-    <div class="panel-section hidden" id="step-figures">
-      <div class="sec-label"><span class="num">4</span>인체 모형 추가<span class="chev">▾</span></div>
-      <div class="panel-body">
-      <div class="btn-row">
-        <button class="btn" id="btn-add-male">성인 남성</button>
-        <button class="btn" id="btn-add-female">성인 여성</button>
-      </div>
-      <div class="btn-row">
-        <button class="btn" id="btn-add-child">어린이</button>
-      </div>
-      <div class="hint">평균 신장 참고용 모형입니다 (성인 남성 약 172cm · 성인 여성 약 160cm · 어린이 약 115cm, 6~7세 기준). 3D 공간에서 클릭 후 드래그하면 바닥 위에서 자유롭게 옮길 수 있어요.</div>
-      <div id="figure-list"></div>
-      </div>
-    </div>
-
-    <div class="panel-section hidden" id="step-island-walls">
-      <div class="sec-label"><span class="num">5</span>가벽 추가<span class="chev">▾</span></div>
-      <div class="panel-body">
-      <button class="btn" id="btn-add-island-wall">가벽 추가</button>
-      <div class="hint">공간 한가운데 세울 수 있는 독립된 벽이에요. 벽 몸체를 클릭한 뒤 드래그하면 바닥 위에서 옮길 수 있고, 양면 모두에 그림을 걸 수 있어요.</div>
-      <div id="island-wall-list"></div>
-      </div>
-    </div>
 
     <div class="panel-section hidden" id="island-wall-panel">
       <div class="sec-label">선택한 가벽<span class="chev">▾</span></div>
@@ -505,8 +551,24 @@
       </div>
     </div>
 
+      </div>
+    </div>
+
+    <div class="zone collapsed hidden" id="zone-advanced">
+      <div class="zone-label">공간 설정<span class="chev">▾</span></div>
+      <div class="zone-body">
+    <div class="panel-section hidden" id="step-island-walls">
+      <div class="sec-label">가벽 추가<span class="chev">▾</span></div>
+      <div class="panel-body">
+      <button class="btn" id="btn-add-island-wall">가벽 추가</button>
+      <div class="hint">공간 한가운데 세울 수 있는 독립된 벽이에요. 벽 몸체를 클릭한 뒤 드래그하면 바닥 위에서 옮길 수 있고, 양면 모두에 그림을 걸 수 있어요.</div>
+      <div id="island-wall-list"></div>
+      </div>
+    </div>
+
+
     <div class="panel-section hidden" id="step-wall-height">
-      <div class="sec-label"><span class="num">6</span>벽 높이 조절<span class="chev">▾</span></div>
+      <div class="sec-label">벽 높이 조절<span class="chev">▾</span></div>
       <div class="panel-body">
       <div class="toggle-row">
         <span class="tlabel">벽 크기 조절</span>
@@ -561,8 +623,15 @@
       </div>
     </div>
 
+      </div>
+    </div>
+
     <div class="footer-actions hidden" id="step-footer">
-      <button class="btn" id="btn-save-scene">공간 저장하기 (.json)</button>
+      <div class="btn-row">
+        <button class="btn" id="btn-undo-scene" title="실행 취소 (Ctrl+Z)">⟲ 실행 취소</button>
+        <button class="btn" id="btn-redo-scene" title="다시 실행 (Ctrl+Shift+Z)">⟳ 다시 실행</button>
+      </div>
+      <button class="btn" id="btn-save-scene" style="margin-top:8px;">공간 저장하기 (.json)</button>
       <button class="btn" id="btn-screenshot" style="margin-top:8px;">스크린샷 저장</button>
       <button class="btn btn-ghost" id="btn-restart" style="width:100%;margin-top:8px;">공간 새로 만들기</button>
     </div>
@@ -746,7 +815,14 @@
   var btnResetPoints = $('btn-reset-points'), btnFinishPoly = $('btn-finish-poly');
   var scaleInputs = $('scale-inputs'), realWidthInput = $('real-width'), ceilingHeightInput = $('ceiling-height');
   var btnBuild3d = $('btn-build-3d');
-  var step1 = $('step1'), step2 = $('step2'), step3 = $('step3'), stepFigures = $('step-figures'), stepFooter = $('step-footer'), vpHud = $('vp-hud');
+  var step1 = $('step1'), step2 = $('step2'), stepFigures = $('step-figures'), stepFooter = $('step-footer'), vpHud = $('vp-hud');
+  var zoneResume = $('zone-resume'), zoneInspector = $('zone-inspector'), zoneAdd = $('zone-add'), zoneAdvanced = $('zone-advanced');
+  function showPostBuildZones(show){
+    if(zoneInspector) zoneInspector.classList.toggle('hidden', !show);
+    if(zoneAdd) zoneAdd.classList.toggle('hidden', !show);
+    if(zoneAdvanced) zoneAdvanced.classList.toggle('hidden', !show);
+    if(zoneResume) zoneResume.classList.toggle('hidden', show);
+  }
   var btnHudClose = $('btn-hud-close');
   var lensHud = $('lens-hud'), focalLengthSlider = $('focal-length-slider'), focalLengthVal = $('focal-length-val');
   var autoHideWallsToggle = $('auto-hide-walls-toggle');
@@ -1440,12 +1516,12 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
     threeContainerHolder.classList.remove('hidden');
     step1.classList.add('hidden');
     step2.classList.remove('hidden');
-    step3.classList.remove('hidden');
     stepFigures.classList.remove('hidden');
     stepIslandWalls.classList.remove('hidden');
     stepFooter.classList.remove('hidden');
     vpHud.classList.remove('hidden');
     lensHud.classList.remove('hidden');
+    showPostBuildZones(true);
 
     buildRoom(worldPts);
 
@@ -3414,12 +3490,12 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     threeContainerHolder.classList.remove('hidden');
     step1.classList.add('hidden');
     step2.classList.remove('hidden');
-    step3.classList.remove('hidden');
     stepFigures.classList.remove('hidden');
     stepIslandWalls.classList.remove('hidden');
     stepFooter.classList.remove('hidden');
     vpHud.classList.remove('hidden');
     lensHud.classList.remove('hidden');
+    showPostBuildZones(true);
 
     buildRoom(pts2d);
     (data.room.wallRanges || []).forEach(function(r, i){
@@ -3883,12 +3959,12 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     threeContainerHolder.classList.add('hidden');
     step1.classList.remove('hidden');
     step2.classList.add('hidden');
-    step3.classList.add('hidden');
     stepFigures.classList.add('hidden');
     stepIslandWalls.classList.add('hidden');
     stepFooter.classList.add('hidden');
     vpHud.classList.add('hidden');
     lensHud.classList.add('hidden');
+    showPostBuildZones(false);
     selectedPanel.classList.remove('show');
     distHud.classList.remove('show');
     updateArtworkListUI();
@@ -3945,6 +4021,40 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
       section.classList.toggle('collapsed');
     });
   });
+
+  /* 큰 구역(zone) 단위 접기/펼치기 — "선택 항목" "추가하기" "배치 · 고급 설정" */
+  document.querySelectorAll('.zone > .zone-label').forEach(function(label){
+    var zone = label.parentElement;
+    label.addEventListener('click', function(e){
+      if(e.target.closest('button, input, a')) return;
+      zone.classList.toggle('collapsed');
+    });
+  });
+
+  /* "추가하기" 구역의 그림 / 인체 모형 탭 전환 */
+  (function(){
+    var tabBtns = Array.prototype.slice.call(document.querySelectorAll('#zone-add .tab-btn'));
+    var panes = {
+      art: document.getElementById('step2'),
+      fig: document.getElementById('step-figures')
+    };
+    function showTab(key){
+      tabBtns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab')===key); });
+      Object.keys(panes).forEach(function(k){
+        if(panes[k]) panes[k].style.display = (k===key) ? '' : 'none';
+      });
+    }
+    tabBtns.forEach(function(b){
+      b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
+    });
+    showTab('art'); // 기본 탭
+  })();
+
+  /* 실행 취소 / 다시 실행 버튼 (기존 Ctrl+Z 단축키와 동일한 동작을 눌러서도 쓸 수 있게) */
+  var btnUndoScene = document.getElementById('btn-undo-scene');
+  var btnRedoScene = document.getElementById('btn-redo-scene');
+  if(btnUndoScene) btnUndoScene.addEventListener('click', function(){ performUndo(); });
+  if(btnRedoScene) btnRedoScene.addEventListener('click', function(){ performRedo(); });
 
   /* 3D 화면 조작 힌트 바 닫기 */
   if(btnHudClose){
