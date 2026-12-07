@@ -78,6 +78,7 @@
   .btn-primary:disabled{background:var(--panel-2);border-color:var(--line);color:var(--ink-dimmer);cursor:not-allowed;filter:none;}
   .btn-row{display:flex;gap:8px;margin-top:10px;}
   .btn-row .btn{flex:1;}
+  #trace-controls .btn{white-space:nowrap;}
   .btn-danger:hover{border-color:var(--danger);color:var(--danger);}
   .btn-ghost{border:none;color:var(--ink-dim);width:auto;padding:4px 6px;}
   .btn-ghost:hover{color:var(--ink);}
@@ -181,6 +182,50 @@
   #lens-hud input[type="range"]{width:100%;accent-color:var(--accent);}
 
   #screenshot-flash{ position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s; }
+
+  /* 치수선: SketchUp 스타일 — 보조선(가는 선) + 치수선(메인 선, 양끝 눈금) + 깔끔한 라벨(흰 테두리 글자) */
+  #dim-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;}
+  #dim-overlay line{fill:none;}
+  #dim-overlay line.dim-ext{stroke-width:1;opacity:.5;}
+  #dim-overlay line.dim-main{stroke-width:1.3;}
+  #dim-overlay line.dim-tick{stroke-width:1.6;}
+  #dim-overlay line.dim-dashed{stroke-dasharray:4 3;}
+  #dim-overlay .arch-line{stroke:#1d1d1f;}
+  #dim-overlay .art-line{stroke:var(--accent);}
+  #dim-overlay .dim-hover-line{stroke:#ffe14d;stroke-width:3;stroke-linecap:round;}
+  #dim-overlay .midline-line{stroke:#e8c468;}
+  #dim-overlay text.dim-label{font-family:var(--font-text);font-size:11px;font-weight:600;
+    font-variant-numeric:tabular-nums;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;}
+  #dim-overlay text.arch-line{fill:#1d1d1f;}
+  #dim-overlay text.art-line{fill:var(--accent);}
+
+  .dim-toggle-wrap{position:absolute;bottom:18px;right:18px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:5;}
+  .dim-toggle-wrap.hidden{display:none;}
+  .dim-toggle-btn{width:auto;background:rgba(39,39,41,0.88);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,0.08);color:var(--ink);padding:9px 14px;}
+  .dim-toggle-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(41,151,255,0.16);}
+  .dim-options-panel{background:rgba(39,39,41,0.92);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius);padding:12px 14px;min-width:168px;}
+  .dim-options-panel .dh-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .dim-options-panel.minimized .dh-title-row{margin-bottom:0;}
+  .dim-options-panel .dh-title{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:8px;}
+  .dim-options-panel .dh-title-row .dh-title{margin-bottom:0;}
+  .dim-min-btn{width:20px;height:20px;min-width:20px;padding:0;line-height:1;font-size:14px;
+    display:flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid rgba(255,255,255,0.14);border-radius:var(--radius-xs);
+    color:var(--ink-dim);cursor:pointer;}
+  .dim-min-btn:hover{color:var(--ink);border-color:rgba(255,255,255,0.3);}
+  .dh-title-actions{display:flex;align-items:center;gap:6px;}
+  /* 최소화된 상태에서도 바로 누를 수 있는 '치수 지우기' 버튼(펼치면 아래의 큰 버튼이 대신하므로 숨김) */
+  .dim-clear-mini{height:20px;padding:0 8px;font-size:11px;line-height:1;white-space:nowrap;
+    background:transparent;border:1px solid rgba(255,255,255,0.14);border-radius:var(--radius-xs);
+    color:var(--ink-dim);cursor:pointer;}
+  .dim-clear-mini:hover{color:var(--ink);border-color:rgba(255,255,255,0.3);}
+  .dim-options-panel:not(.minimized) .dim-clear-mini{display:none;}
+  .dim-panel-body{margin-top:8px;}
+  .dim-options-panel.minimized .dim-panel-body{display:none;}
+  .dim-opt-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);padding:4px 0;cursor:pointer;}
+  .dim-opt-row input{width:auto;accent-color:var(--accent);}
 
   .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;}
   .modal-overlay.hidden{display:none;}
@@ -305,32 +350,42 @@
       </div>
       <div class="hint">켜두면 바닥 도형과 가벽 선을 그릴 때 이전 점 기준으로 가로 또는 세로로만 그어집니다.</div>
 
-      <div id="auto-detect-row" style="display:none;">
-        <button class="btn" id="btn-auto-detect" style="margin-top:10px;">자동으로 바닥 모양 인식</button>
-        <details class="adv">
-          <summary>고급: 벽 인식 두께 기준 조정</summary>
-          <div class="adv-body">
-            <label class="field-label">벽 인식 두께 기준 (px)</label>
-            <input type="number" id="wall-thickness-px" value="4" min="1" max="14" step="1">
-            <div class="hint" style="margin-top:6px;">이 값보다 얇은 선(치수선·해칭·글자)은 무시하고, 이보다 두꺼운 벽 선만 벽으로 인식합니다. 결과가 이상하면 값을 올리거나 내려 다시 시도해보세요.</div>
-          </div>
-        </details>
-      </div>
-
       <div class="hint" id="trace-hint" style="display:none;">
         도면 위 바닥 모서리를 순서대로 클릭해 다각형을 그려주세요. 점을 드래그하면 위치를 조정할 수 있고, 첫 점 근처를 클릭하면 도형이 닫힙니다.
       </div>
 
-            <div class="btn-row" id="trace-controls" style="display:none;">
-        <button class="btn" id="btn-fp-undo" disabled>되돌리기</button>
-        <button class="btn" id="btn-reset-points">점 초기화</button>
+            <div class="btn-row" id="trace-controls" style="display:none;flex-direction:column;">
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn" id="btn-fp-undo" disabled>되돌리기</button>
+          <button class="btn" id="btn-reset-points">점 초기화</button>
+          <button class="btn" id="btn-fp-zoom-reset">확대 초기화</button>
+        </div>
         <button class="btn btn-primary" id="btn-finish-poly" disabled>도형 완성</button>
       </div>
 
-      <div id="scale-inputs" style="display:none;">
-        <label class="field-label">이 공간의 실제 가로 길이 (m)</label>
-        <input type="number" id="real-width" value="10" step="0.1" min="0.5">
-        <label class="field-label">천장(벽) 높이 (m)</label>
+      <div id="scale-inputs" style="display:none;margin-top:20px;">
+        <label class="field-label">축척 설정 방식 선택</label>
+        <div class="tab-row" style="padding:0;margin-bottom:8px;">
+          <button class="tab-btn active" id="scale-mode-width-btn" type="button" data-scalemode="width">전체 가로 폭으로 설정</button>
+          <button class="tab-btn" id="scale-mode-wall-btn" type="button" data-scalemode="wall">벽 선택으로 설정</button>
+        </div>
+
+        <div id="scale-mode-wall-section" style="display:none;">
+          <div class="hint" style="margin-top:0;">도면에서 실제 길이를 알고 있는 벽 하나를 바로 클릭하세요. 그 벽의 비율로 전체 공간 크기가 정확하게 계산돼요.</div>
+          <div class="hint" id="scale-wall-status" style="display:none;margin-top:6px;"></div>
+          <div id="scale-wall-length-row" style="display:none;margin-top:10px;">
+            <label class="field-label">선택한 벽의 실제 길이 (m)</label>
+            <input type="number" id="scale-wall-length" step="0.1" min="0.1" placeholder="예: 4.48">
+          </div>
+        </div>
+
+        <div id="scale-mode-width-section">
+          <label class="field-label">이 공간의 실제 가로 길이 (m)</label>
+          <input type="number" id="real-width" value="10" step="0.1" min="0.5">
+          <div class="hint">도면 전체의 가로 폭을 어림잡아 입력합니다. 벽 선택 방식보다 정확도가 낮을 수 있어요.</div>
+        </div>
+
+        <label class="field-label" style="margin-top:14px;">천장(벽) 높이 (m)</label>
         <input type="number" id="ceiling-height" value="3" step="0.1" min="1.5">
         <div class="hint">도면에 표기된 실측 수치를 확인해 입력하거나, 원하는 값으로 직접 설정하세요.</div>
 
@@ -615,7 +670,7 @@
               </div>
             </div>
           </div>
-          <button class="btn" id="btn-wall-reset-height" style="margin-top:10px;">기본 높이로 되돌리기</button>
+          <button class="btn" id="btn-wall-reset-height" style="margin-top:10px;">되돌리기</button>
           <button class="btn btn-primary" id="btn-wall-create" style="margin-top:10px;display:none;">이 점선 구간에 벽 만들기</button>
           <button class="btn" id="btn-wall-remove" style="margin-top:10px;display:none;">만든 벽 없애고 다시 뚫기</button>
         </div>
@@ -674,6 +729,25 @@
       <div class="dh-row"><span>윗변</span><span class="v" id="hud-top">–</span></div>
     </div>
 
+    <svg id="dim-overlay"></svg>
+
+    <div class="dim-toggle-wrap hidden" id="dim-toggle-wrap">
+      <div class="dim-options-panel minimized" id="dim-options-panel" style="display:none;">
+        <div class="dh-title-row">
+          <span class="dh-title">치수 표시</span>
+          <div class="dh-title-actions">
+            <button class="dim-clear-mini" id="btn-dim-clear-mini" type="button" title="선택한 치수 모두 지우기" aria-label="선택한 치수 모두 지우기">지우기</button>
+            <button class="dim-min-btn" id="btn-dim-minimize" type="button" title="펼치기" aria-label="펼치기">+</button>
+          </div>
+        </div>
+        <div class="dim-panel-body" id="dim-panel-body">
+          <div class="hint" style="margin:0 0 8px;">배치를 바꾸는 기능은 잠시 꺼지고, 시점 회전만 가능해요. 마우스를 올리면 선택될 변이 노란색으로 보이고, 벽이나 그림의 변을 클릭하면 그 변의 길이가 표시돼요.</div>
+          <button class="btn" id="btn-dim-clear" style="width:100%;">선택한 치수 모두 지우기</button>
+        </div>
+      </div>
+      <button class="btn dim-toggle-btn" id="btn-dim-toggle">📏 치수 표시</button>
+    </div>
+
     <div id="screenshot-flash"></div>
   </div>
 </div>
@@ -716,6 +790,10 @@
   var polyClosed = false;
   var openEdges = {};
   var openingMode = false;
+  var scaleWallMode = false;
+  var scaleEdgeIdx = -1;   // 축척 기준으로 선택한 벽(변)의 인덱스. -1이면 선택 안 함.
+  var fpZoom = 1, fpPanX = 0, fpPanY = 0;   // 도면 캔버스 확대/이동 상태
+  var fpPanning = false, fpPanStart = null;
 
   var scene, camera, renderer, threeContainer;
   var target = new THREE.Vector3(0,1.5,0);
@@ -750,6 +828,7 @@
   var islandHoverPt = null;
   var islandWallMat = new THREE.MeshStandardMaterial({ color:0xf6f4ef, side:THREE.DoubleSide, roughness:0.95 });
   var ISLAND_WALL_LIFT = 0.004; // 바닥과의 아웃라인 겹침(z-fighting) 방지용 미세 띄움(m)
+  var MIN_TOP_PLACEMENT_THICKNESS = 0.15; // 가벽 윗면에 그림을 놓을 수 있는 최소 두께(m)
   var islandEdgeMat = new THREE.LineBasicMaterial({ color:0x1a1a1a });
   var selected = null;
   var dragging = false;
@@ -801,6 +880,7 @@
     points = prev.points;
     polyClosed = prev.polyClosed;
     openEdges = prev.openEdges;
+    scaleEdgeIdx = -1; // 점 구성이 바뀌므로 선택해둔 축척 기준 벽은 다시 고르도록 합니다.
     btnFinishPoly.disabled = polyClosed || points.length < 3;
     scaleInputs.style.display = polyClosed ? 'block' : 'none';
     traceHint.textContent = polyClosed
@@ -811,10 +891,33 @@
   }
 
   btnFpUndo.addEventListener('click', fpUndo);
-  var autoDetectRow = $('auto-detect-row'), btnAutoDetect = $('btn-auto-detect'), wallThicknessInput = $('wall-thickness-px');
   var btnResetPoints = $('btn-reset-points'), btnFinishPoly = $('btn-finish-poly');
+  var btnFpZoomReset = $('btn-fp-zoom-reset');
   var scaleInputs = $('scale-inputs'), realWidthInput = $('real-width'), ceilingHeightInput = $('ceiling-height');
+  var scaleWallStatus = $('scale-wall-status');
+  var scaleWallLengthRow = $('scale-wall-length-row'), scaleWallLengthInput = $('scale-wall-length');
   var btnBuild3d = $('btn-build-3d');
+  var scaleModeWallBtn = $('scale-mode-wall-btn'), scaleModeWidthBtn = $('scale-mode-width-btn');
+  var scaleModeWallSection = $('scale-mode-wall-section'), scaleModeWidthSection = $('scale-mode-width-section');
+  var scaleMode = 'width'; // 'wall' = 벽 선택 기반 축척, 'width' = 전체 가로 폭 입력 (기존 사용자에게 익숙한 방식이라 기본값)
+  function setScaleMode(mode){
+    scaleMode = mode;
+    scaleModeWallBtn.classList.toggle('active', mode === 'wall');
+    scaleModeWidthBtn.classList.toggle('active', mode === 'width');
+    scaleModeWallSection.style.display = mode === 'wall' ? 'block' : 'none';
+    scaleModeWidthSection.style.display = mode === 'width' ? 'block' : 'none';
+    if(mode === 'width'){
+      // 전체 가로 폭 방식으로 돌아오면, 벽 선택 방식에서 고르던 기준 벽(녹색 표시)과
+      // 입력해둔 실제 길이는 더 이상 쓰이지 않으므로 취소합니다.
+      scaleEdgeIdx = -1;
+      scaleWallLengthInput.value = '';
+      updateScaleWallStatus();
+    }
+    syncScaleWallMode();
+    redrawFp();
+  }
+  scaleModeWallBtn.addEventListener('click', function(){ setScaleMode('wall'); });
+  scaleModeWidthBtn.addEventListener('click', function(){ setScaleMode('width'); });
   var step1 = $('step1'), step2 = $('step2'), stepFigures = $('step-figures'), stepFooter = $('step-footer'), vpHud = $('vp-hud');
   var zoneResume = $('zone-resume'), zoneInspector = $('zone-inspector'), zoneAdd = $('zone-add'), zoneAdvanced = $('zone-advanced');
   function showPostBuildZones(show){
@@ -913,6 +1016,16 @@
   var refBottomBtn = $('ref-bottom'), refCenterBtn = $('ref-center'), refTopBtn = $('ref-top');
   var distHud = $('dist-hud'), hudBottom = $('hud-bottom'), hudCenter = $('hud-center'), hudTop = $('hud-top');
   var btnScreenshot = $('btn-screenshot'), btnRestart = $('btn-restart');
+  var dimOverlay = $('dim-overlay'), dimToggleWrap = $('dim-toggle-wrap'), btnDimToggle = $('btn-dim-toggle');
+  var dimOptionsPanel = $('dim-options-panel'), btnDimClear = $('btn-dim-clear');
+  var btnDimMinimize = $('btn-dim-minimize');
+  var dimEnabled = false;
+  var DIM_WORLD_UP = new THREE.Vector3(0,1,0); // 대부분의 벽에서 '두 번째 축'(세로)으로 쓰는 기본값
+  var dimSelectedEdges = [];      // 길이를 표시 중인 변(변 하나하나)
+  var dimHoverEdge = null;        // 마우스가 지금 가리키고 있는 변(미리보기, 노란색)
+  var dimRestoring = false;       // 실행 취소/다시 실행으로 장면을 다시 만드는 중(그동안 치수는 직전 모습 유지)
+  var dimLastEntries = [];        // 마지막으로 그린 치수 항목(복원 중 화면 유지용)
+  var dimClickStart = null;
   var btnSaveScene = $('btn-save-scene'), btnLoadScene = $('btn-load-scene'), sceneFileInput = $('scene-file-input');
 
   // ====== 구글 드라이브 프리셋 설정 ======
@@ -960,8 +1073,11 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
   });
 
   function setupCanvas(){
-    var maxW = Math.min(window.innerWidth * 0.6, 760);
-    var maxH = Math.min(window.innerHeight * 0.72, 620);
+    // 실제로 화면에 쓸 수 있는 영역(좌측 패널을 제외한 뷰포트)을 기준으로 최대한 크게 보여줍니다.
+    // (원본 이미지보다 더 키우지는 않도록 ratio는 1을 넘지 않게 제한합니다.)
+    var stageRect = floorplanStage.getBoundingClientRect();
+    var maxW = Math.max((stageRect.width || window.innerWidth) - 56, 320);
+    var maxH = Math.max((stageRect.height || window.innerHeight) - 56, 320);
     var ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
     var w = Math.round(img.naturalWidth * ratio);
     var h = Math.round(img.naturalHeight * ratio);
@@ -969,9 +1085,11 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
     fpEmpty.style.display = 'none';
     fpCanvasWrap.style.display = 'block';
     points = []; polyClosed = false; openEdges = {};
-    autoDetectRow.style.display = 'block';
+    scaleEdgeIdx = -1; syncScaleWallMode();
+    resetFpZoom();
+    updateScaleWallStatus();
     traceHint.style.display = 'block';
-    traceHint.textContent = '도면 위 바닥 모서리를 순서대로 클릭해 다각형을 그려주세요. 점을 드래그하면 위치를 조정할 수 있고, 첫 점 근처를 클릭하면 도형이 닫힙니다. 점을 더블클릭하면 삭제됩니다.';
+    traceHint.textContent = '도면 위 바닥 모서리를 순서대로 클릭해 다각형을 그려주세요. 점을 드래그하면 위치를 조정할 수 있고, 첫 점 근처를 클릭하면 도형이 닫힙니다. 점을 더블클릭하면 삭제됩니다. 마우스 휠로 확대/축소, Shift+드래그로 화면을 이동할 수 있어요.';
     traceControls.style.display = 'flex';
     scaleInputs.style.display = 'none';
     btnFinishPoly.disabled = true;
@@ -979,7 +1097,11 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
   }
 
   function redrawFp(){
+    ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,fpCanvas.width, fpCanvas.height);
+    // 확대/이동 상태를 그대로 그리기 좌표계에 적용합니다. 점(points)은 항상 확대되지
+    // 않은 기준 좌표계(도면 맞춤 크기)로 저장되므로, 이 변환만 바꾸면 전체가 함께 확대/이동됩니다.
+    ctx.setTransform(fpZoom, 0, 0, fpZoom, fpPanX, fpPanY);
     ctx.drawImage(img, 0, 0, fpCanvas.width, fpCanvas.height);
     if(points.length){
       var nEdges = polyClosed ? points.length : points.length - 1;
@@ -1000,6 +1122,17 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
         ctx.stroke();
       }
       ctx.setLineDash([]);
+      // 축척 기준으로 선택한 벽은 굵은 초록색으로 덧그려 눈에 띄게 표시합니다.
+      if(scaleEdgeIdx > -1 && polyClosed && points[scaleEdgeIdx]){
+        var n = points.length;
+        var sp1 = points[scaleEdgeIdx], sp2 = points[(scaleEdgeIdx+1)%n];
+        ctx.beginPath();
+        ctx.moveTo(sp1.x, sp1.y);
+        ctx.lineTo(sp2.x, sp2.y);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#2fae60';
+        ctx.stroke();
+      }
       points.forEach(function(p, i){
         ctx.beginPath();
         ctx.arc(p.x, p.y, i===0?6:4, 0, Math.PI*2);
@@ -1010,6 +1143,7 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
         ctx.stroke();
       });
     }
+    updateScaleWallStatus();
 
     if(islandSegments.length){
       ctx.strokeStyle = '#3b6fd4';
@@ -1038,7 +1172,45 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
         ctx.setLineDash([]);
       }
     }
+    ctx.setTransform(1,0,0,1,0,0);
   }
+
+  // 화면 좌표(클라이언트 좌표)를 확대/이동이 반영되지 않은 "도면 기준 좌표"로 변환합니다.
+  // (points·islandSegments 등은 모두 이 기준 좌표로 저장됩니다.)
+  function toDocCoords(clientX, clientY){
+    var rect = fpCanvas.getBoundingClientRect();
+    return { x: (clientX - rect.left - fpPanX) / fpZoom, y: (clientY - rect.top - fpPanY) / fpZoom };
+  }
+
+  // 확대 배율이 바뀌어도 도면이 화면 밖으로 너무 멀리 밀려나지 않도록 이동 범위를 제한합니다.
+  function clampFpPan(){
+    var viewW = fpCanvas.width, viewH = fpCanvas.height;
+    var contentW = viewW * fpZoom, contentH = viewH * fpZoom;
+    var minX = Math.min(0, viewW - contentW), minY = Math.min(0, viewH - contentH);
+    fpPanX = Math.max(minX, Math.min(0, fpPanX));
+    fpPanY = Math.max(minY, Math.min(0, fpPanY));
+  }
+
+  function resetFpZoom(){
+    fpZoom = 1; fpPanX = 0; fpPanY = 0;
+  }
+
+  fpCanvas.addEventListener('wheel', function(e){
+    if(!img) return;
+    e.preventDefault();
+    var rect = fpCanvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    var oldZoom = fpZoom;
+    var newZoom = fpZoom * (e.deltaY < 0 ? 1.15 : 1/1.15);
+    newZoom = Math.max(1, Math.min(8, newZoom));
+    // 커서가 가리키던 도면 위 지점이 확대 후에도 그대로 그 자리에 있도록 이동값을 보정합니다.
+    var docX = (mx - fpPanX) / oldZoom, docY = (my - fpPanY) / oldZoom;
+    fpPanX = mx - docX*newZoom;
+    fpPanY = my - docY*newZoom;
+    fpZoom = newZoom;
+    clampFpPan();
+    redrawFp();
+  }, { passive:false });
 
   function findNearestPointIdx(x,y,thresh){
     var best=-1, bestD=thresh;
@@ -1073,13 +1245,19 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
   var activePointIdx = -1, pressStart = null, didDragPoint = false;
 
   fpCanvas.addEventListener('pointerdown', function(e){
+    if(e.shiftKey && img){
+      // Shift+드래그: 확대된 도면을 화면 안에서 이동(패닝)합니다. (3D 화면의 Shift+드래그와 같은 규칙)
+      fpPanning = true;
+      fpPanStart = { x:e.clientX, y:e.clientY, panX:fpPanX, panY:fpPanY };
+      fpCanvas.setPointerCapture(e.pointerId);
+      return;
+    }
     if(islandWallMode){
-      var iwRect = fpCanvas.getBoundingClientRect();
-      var ix = e.clientX - iwRect.left, iy = e.clientY - iwRect.top;
+      var ip = toDocCoords(e.clientX, e.clientY);
       if(islandDrawStart===null){
-        islandDrawStart = {x:ix, y:iy};
+        islandDrawStart = {x:ip.x, y:ip.y};
       } else {
-        var snappedEnd = applyAxisSnap({x:ix, y:iy}, islandDrawStart);
+        var snappedEnd = applyAxisSnap({x:ip.x, y:ip.y}, islandDrawStart);
         islandSegments.push({x1:islandDrawStart.x, y1:islandDrawStart.y, x2:snappedEnd.x, y2:snappedEnd.y});
         islandDrawStart = null;
         islandHoverPt = null;
@@ -1089,9 +1267,8 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
       return;
     }
     if(openingMode){
-      var orRect = fpCanvas.getBoundingClientRect();
-      var ox = e.clientX - orRect.left, oy = e.clientY - orRect.top;
-      var eidx = findNearestEdgeIdx(ox, oy, 10);
+      var op = toDocCoords(e.clientX, e.clientY);
+      var eidx = findNearestEdgeIdx(op.x, op.y, 10);
       if(eidx !== -1){
         if(openEdges[eidx]) delete openEdges[eidx];
         else openEdges[eidx] = true;
@@ -1099,27 +1276,41 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
       }
       return;
     }
-    var rect = fpCanvas.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
-        pressStart = {x:x,y:y};
+    if(scaleWallMode){
+      var sp = toDocCoords(e.clientX, e.clientY);
+      var sEidx = findNearestEdgeIdx(sp.x, sp.y, 10);
+      if(sEidx !== -1){
+        scaleEdgeIdx = sEidx;
+        redrawFp();
+      }
+      return;
+    }
+    var dp = toDocCoords(e.clientX, e.clientY);
+    pressStart = {x:dp.x, y:dp.y};
     didDragPoint = false;
     fpDragSnapshotTaken = false;
-    activePointIdx = findNearestPointIdx(x,y,10);
+    activePointIdx = findNearestPointIdx(dp.x, dp.y, 7);
   });
 
   fpCanvas.addEventListener('pointermove', function(e){
+    if(fpPanning && fpPanStart){
+      fpPanX = fpPanStart.panX + (e.clientX - fpPanStart.x);
+      fpPanY = fpPanStart.panY + (e.clientY - fpPanStart.y);
+      clampFpPan();
+      redrawFp();
+      return;
+    }
     if(islandWallMode){
       if(islandDrawStart){
-        var iwRect = fpCanvas.getBoundingClientRect();
-        var rawHover = {x:e.clientX-iwRect.left, y:e.clientY-iwRect.top};
-        islandHoverPt = applyAxisSnap(rawHover, islandDrawStart);
+        var ihp = toDocCoords(e.clientX, e.clientY);
+        islandHoverPt = applyAxisSnap(ihp, islandDrawStart);
         redrawFp();
       }
       return;
     }
     if(pressStart===null) return;
-    var rect = fpCanvas.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    var mp = toDocCoords(e.clientX, e.clientY);
+    var x = mp.x, y = mp.y;
     if(activePointIdx !== -1){
       if(!didDragPoint){
         var d = Math.hypot(x-pressStart.x, y-pressStart.y);
@@ -1134,10 +1325,16 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
   });
 
   fpCanvas.addEventListener('pointerup', function(e){
+    if(fpPanning){
+      fpPanning = false;
+      fpPanStart = null;
+      try{ fpCanvas.releasePointerCapture(e.pointerId); }catch(err){}
+      return;
+    }
     if(islandWallMode) return;
     if(pressStart===null){ return; }
-    var rect = fpCanvas.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    var up = toDocCoords(e.clientX, e.clientY);
+    var x = up.x, y = up.y;
 
     if(!didDragPoint){
       if(!polyClosed){
@@ -1158,9 +1355,8 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
 
   fpCanvas.addEventListener('dblclick', function(e){
     if(islandWallMode) return;
-    var rect = fpCanvas.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
-    var idx = findNearestPointIdx(x, y, 10);
+    var ddp = toDocCoords(e.clientX, e.clientY);
+    var idx = findNearestPointIdx(ddp.x, ddp.y, 7);
     if(idx === -1) return;
     if(points.length <= 3){
       alert('점이 3개 미만이 되면 도형을 만들 수 없어요. 최소 3개는 남겨두어야 합니다.');
@@ -1169,6 +1365,7 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
     fpPushUndo();
     points.splice(idx, 1);
     openEdges = {};
+    scaleEdgeIdx = -1; // 점 구성이 바뀌므로 선택해둔 축척 기준 벽은 다시 고르도록 합니다.
     if(!polyClosed){
       btnFinishPoly.disabled = points.length < 3;
     }
@@ -1176,6 +1373,13 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
     pressStart = null;
     redrawFp();
   });
+
+  // 축척 설정 방식이 '벽 선택'이고, 가벽 그리기/뚫린 벽 표시 모드가 켜져있지 않을 때는
+  // 항상 도면에서 바로 벽을 클릭해 고를 수 있는 상태(scaleWallMode)로 유지합니다.
+  // 버튼으로 따로 켜고 끄지 않아도 되도록, 관련 상태가 바뀔 때마다 이 함수로 동기화합니다.
+  function syncScaleWallMode(){
+    scaleWallMode = (scaleMode === 'wall' && !islandWallMode && !openingMode);
+  }
 
   btnToggleIslandDraw.addEventListener('click', function(){
     islandWallMode = !islandWallMode;
@@ -1185,6 +1389,7 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
       btnToggleOpeningDraw.classList.remove('active');
       btnToggleOpeningDraw.textContent = '뚫린 벽 표시하기';
     }
+    syncScaleWallMode();
     btnToggleIslandDraw.classList.toggle('active', islandWallMode);
     btnToggleIslandDraw.textContent = islandWallMode ? '가벽 그리기 중… (다시 누르면 종료)' : '가벽 그리기';
     redrawFp();
@@ -1198,10 +1403,27 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
       btnToggleIslandDraw.classList.remove('active');
       btnToggleIslandDraw.textContent = '가벽 그리기';
     }
+    syncScaleWallMode();
     btnToggleOpeningDraw.classList.toggle('active', openingMode);
     btnToggleOpeningDraw.textContent = openingMode ? '뚫린 벽 표시 중… (다시 누르면 종료)' : '뚫린 벽 표시하기';
     redrawFp();
   });
+
+  // 선택한 축척 기준 벽의 상태(길이 입력칸 표시 여부 등)를 갱신합니다. 점을 드래그해서
+  // 위치가 바뀌어도 픽셀 길이가 매번 다시 계산되도록, redrawFp()에서 매번 호출됩니다.
+  function updateScaleWallStatus(){
+    if(scaleEdgeIdx > -1 && points[scaleEdgeIdx] && polyClosed){
+      var n = points.length;
+      var sp1 = points[scaleEdgeIdx], sp2 = points[(scaleEdgeIdx+1)%n];
+      var pxLen = Math.hypot(sp2.x-sp1.x, sp2.y-sp1.y);
+      scaleWallStatus.style.display = 'block';
+      scaleWallStatus.textContent = '선택한 벽(도면에서 ' + Math.round(pxLen) + 'px, 초록색 표시)의 실제 길이를 입력하세요.';
+      scaleWallLengthRow.style.display = 'block';
+    } else {
+      scaleWallStatus.style.display = 'none';
+      scaleWallLengthRow.style.display = 'none';
+    }
+  }
 
   function updateIslandSegmentListUI(){
     islandSegmentList.innerHTML = '';
@@ -1225,8 +1447,14 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
 
   btnResetPoints.addEventListener('click', function(){
     points = []; polyClosed = false; openEdges = {};
+    scaleEdgeIdx = -1; syncScaleWallMode();
     btnFinishPoly.disabled = true;
     scaleInputs.style.display = 'none';
+    redrawFp();
+  });
+
+  btnFpZoomReset.addEventListener('click', function(){
+    resetFpZoom();
     redrawFp();
   });
 
@@ -1241,272 +1469,39 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
     scaleInputs.style.display = 'block';
   }
 
-  /* ---------- AUTO FLOOR DETECTION ----------
-     Pipeline: grayscale -> Otsu threshold -> binary ink mask
-     -> morphological opening (erode then dilate) to keep only
-        THICK strokes (walls) and drop thin strokes (dimension
-        lines, extension lines, hatching, text)
-     -> flood fill the open floor region from a seed point
-     -> trace the region boundary (Moore boundary tracing)
-     -> simplify the traced boundary (Douglas-Peucker)
-  ---------------------------------------------------------- */
-  btnAutoDetect.addEventListener('click', function(){
-    btnAutoDetect.disabled = true;
-    var orig = btnAutoDetect.textContent;
-    btnAutoDetect.textContent = '인식 중…';
-    setTimeout(function(){
-      try{ autoDetectFloor(); }
-      finally{
-        btnAutoDetect.disabled = false;
-        btnAutoDetect.textContent = orig;
+  btnBuild3d.addEventListener('click', function(){
+    // 사용자가 명시적으로 선택한 축척 설정 방식(scaleMode)에 따라 계산합니다:
+    // 'wall'  = 축척 기준 벽 하나를 선택하고, 그 벽의 실제 길이를 입력받아 비율로 계산 (더 정확함)
+    // 'width' = 도면 전체의 가로 폭을 어림잡아 입력한 값을 기준으로 계산 (기존 방식)
+    if(scaleMode === 'wall'){
+      if(scaleEdgeIdx === -1 || !points[scaleEdgeIdx]){
+        alert('축척 기준 벽을 먼저 선택해주세요.');
+        return;
       }
-    }, 30);
-  });
-
-  function otsuThreshold(lum, total){
-    var hist = new Array(256).fill(0);
-    for(var i=0;i<total;i++){
-      var v = lum[i]|0;
-      if(v<0) v=0; if(v>255) v=255;
-      hist[v]++;
-    }
-    var sum = 0;
-    for(var t=0;t<256;t++) sum += t*hist[t];
-    var sumB=0, wB=0, wF=0, varMax=0, threshold=127;
-    for(var t2=0;t2<256;t2++){
-      wB += hist[t2];
-      if(wB===0) continue;
-      wF = total - wB;
-      if(wF===0) break;
-      sumB += t2*hist[t2];
-      var mB = sumB/wB;
-      var mF = (sum-sumB)/wF;
-      var between = wB*wF*(mB-mF)*(mB-mF);
-      if(between > varMax){ varMax = between; threshold = t2; }
-    }
-    return threshold;
-  }
-
-  function diskOffsets(r){
-    var offs=[], r2=r*r;
-    for(var dy=-r; dy<=r; dy++){
-      for(var dx=-r; dx<=r; dx++){
-        if(dx*dx+dy*dy<=r2) offs.push([dx,dy]);
-      }
-    }
-    return offs;
-  }
-
-  function erode(mask,w,h,offs){
-    var out = new Uint8Array(w*h);
-    for(var y=0;y<h;y++){
-      for(var x=0;x<w;x++){
-        var ok=true;
-        for(var k=0;k<offs.length;k++){
-          var nx=x+offs[k][0], ny=y+offs[k][1];
-          if(nx<0||nx>=w||ny<0||ny>=h||mask[ny*w+nx]===0){ ok=false; break; }
-        }
-        out[y*w+x]= ok?1:0;
-      }
-    }
-    return out;
-  }
-
-  function dilate(mask,w,h,offs){
-    var out = new Uint8Array(w*h);
-    for(var y=0;y<h;y++){
-      for(var x=0;x<w;x++){
-        var any=false;
-        for(var k=0;k<offs.length;k++){
-          var nx=x+offs[k][0], ny=y+offs[k][1];
-          if(nx>=0&&nx<w&&ny>=0&&ny<h&&mask[ny*w+nx]===1){ any=true; break; }
-        }
-        out[y*w+x]= any?1:0;
-      }
-    }
-    return out;
-  }
-
-  function autoDetectFloor(){
-    if(!img) return;
-    var aw = Math.min(800, img.naturalWidth);
-    var ah = Math.round(aw * img.naturalHeight / img.naturalWidth);
-    var acan = document.createElement('canvas');
-    acan.width=aw; acan.height=ah;
-    var actx = acan.getContext('2d');
-    actx.drawImage(img,0,0,aw,ah);
-    var idata = actx.getImageData(0,0,aw,ah).data;
-
-    var lum = new Float32Array(aw*ah);
-    for(var i=0;i<aw*ah;i++){
-      var r=idata[i*4], g=idata[i*4+1], b=idata[i*4+2];
-      lum[i] = 0.299*r+0.587*g+0.114*b;
-    }
-    var thr = otsuThreshold(lum, aw*ah);
-    function countInkAt(threshold){
-      var m = new Uint8Array(aw*ah);
-      var c = 0;
-      for(var k=0;k<aw*ah;k++){ if(lum[k] < threshold){ m[k]=1; c++; } }
-      return { mask:m, count:c };
-    }
-    var inkResult = countInkAt(thr);
-    var minInk = Math.max(200, aw*ah*0.0015);
-    var boost = 0;
-    while(inkResult.count < minInk && boost < 120){
-      boost += 15;
-      inkResult = countInkAt(thr + boost);
-    }
-    var ink = inkResult.mask;
-
-    var thicknessPx = parseFloat(wallThicknessInput.value) || 4;
-    var rE = Math.max(0, Math.round((thicknessPx-1)/2));
-    var rD = rE + 1;
-    var wallMask = rE > 0 ? erode(ink, aw, ah, diskOffsets(rE)) : ink;
-    wallMask = dilate(wallMask, aw, ah, diskOffsets(rD));
-
-    var startX = Math.floor(aw/2), startY = Math.floor(ah/2);
-    if(wallMask[startY*aw+startX] === 1){
-      var found=false;
-      for(var rad=1; rad<Math.min(aw,ah)/2 && !found; rad+=2){
-        for(var a=0;a<360;a+=15){
-          var xx = Math.round(startX + rad*Math.cos(a*Math.PI/180));
-          var yy = Math.round(startY + rad*Math.sin(a*Math.PI/180));
-          if(xx<0||xx>=aw||yy<0||yy>=ah) continue;
-          if(wallMask[yy*aw+xx]===0){ startX=xx; startY=yy; found=true; break; }
-        }
-      }
-      if(!found){
-        alert('바닥 영역을 자동으로 인식하지 못했어요. 도면 중앙이 열린 바닥 공간이 되도록 하거나, 직접 클릭해서 그려주세요.');
+      var realLenCheck = parseFloat(scaleWallLengthInput.value);
+      if(!realLenCheck || realLenCheck <= 0){
+        alert('선택한 축척 기준 벽의 실제 길이(m)를 입력해주세요.');
+        scaleWallLengthInput.focus();
         return;
       }
     }
-
-    var mask = new Uint8Array(aw*ah);
-    var qx = new Int32Array(aw*ah), qy = new Int32Array(aw*ah);
-    var qh=0, qt=0;
-    qx[qt]=startX; qy[qt]=startY; qt++;
-    mask[startY*aw+startX]=1;
-    var count=0;
-    while(qh<qt){
-      var cx=qx[qh], cy=qy[qh]; qh++;
-      count++;
-      var nbrs=[[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]];
-      for(var k=0;k<4;k++){
-        var nx=nbrs[k][0], ny=nbrs[k][1];
-        if(nx<0||nx>=aw||ny<0||ny>=ah) continue;
-        var idx=ny*aw+nx;
-        if(mask[idx]||wallMask[idx]===1) continue;
-        mask[idx]=1;
-        qx[qt]=nx; qy[qt]=ny; qt++;
-      }
-    }
-
-    if(count < 40 || count > aw*ah*0.97){
-      alert('바닥 외곽선을 정확히 인식하지 못했어요. "벽 인식 두께 기준" 값을 조절해 다시 시도하거나, 직접 클릭해서 그려주세요.');
-      return;
-    }
-
-    var boundary = traceBoundary(mask, aw, ah);
-    if(!boundary || boundary.length<3){
-      alert('바닥 외곽선을 추출하지 못했어요. 직접 클릭해서 그려주세요.');
-      return;
-    }
-
-    var eps=2.5;
-    var simplified = simplifyClosedPolygon(boundary, eps);
-    while(simplified.length>40 && eps<30){ eps+=1.5; simplified = simplifyClosedPolygon(boundary, eps); }
-    if(simplified.length<3){
-      alert('바닥 외곽선이 너무 단순화되었어요. 직접 클릭해서 그려주세요.');
-      return;
-    }
-
-    var scaleToDisplay = fpCanvas.width / aw;
-    points = simplified.map(function(p){ return {x:p.x*scaleToDisplay, y:p.y*scaleToDisplay}; });
-    polyClosed = true;
-    openEdges = {};
-    btnFinishPoly.disabled = false;
-    traceHint.textContent = '자동 인식된 바닥 모양입니다 (꼭짓점 ' + points.length + '개). 점을 드래그해 원하는 대로 다듬거나, 더블클릭해 불필요한 점을 삭제할 수 있어요. 조정이 끝나면 아래에서 실제 크기를 입력하세요.';
-    scaleInputs.style.display = 'block';
-    redrawFp();
-  }
-
-  function traceBoundary(mask, w, h){
-    var start=null;
-    outer:
-    for(var y=0;y<h;y++){
-      for(var x=0;x<w;x++){
-        if(mask[y*w+x]===1){ start={x:x,y:y}; break outer; }
-      }
-    }
-    if(!start) return null;
-    var dirs = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
-    function getPix(x,y){ if(x<0||x>=w||y<0||y>=h) return 0; return mask[y*w+x]; }
-
-    var cx=start.x, cy=start.y;
-    var contour=[{x:cx,y:cy}];
-    var dir=6, guard=0, maxSteps=w*h*4;
-    while(guard++<maxSteps){
-      var moved=false;
-      for(var i=0;i<8;i++){
-        var d=(dir+i)%8;
-        var nx=cx+dirs[d][0], ny=cy+dirs[d][1];
-        if(getPix(nx,ny)===1){
-          cx=nx; cy=ny;
-          dir=(d+6)%8;
-          contour.push({x:cx,y:cy});
-          moved=true;
-          break;
-        }
-      }
-      if(!moved) break;
-      if(cx===start.x && cy===start.y && contour.length>3) break;
-      if(contour.length>8000) break;
-    }
-    return contour;
-  }
-
-  function simplifyClosedPolygon(pts, epsilon){
-    if(pts.length<3) return pts.slice();
-    var res = dpSimplify(pts.slice(), epsilon);
-    if(res.length>1){
-      var f=res[0], l=res[res.length-1];
-      if(Math.hypot(f.x-l.x,f.y-l.y)<2) res.pop();
-    }
-    return res;
-  }
-
-  function dpSimplify(list, epsilon){
-    if(list.length<3) return list;
-    function perpDist(p,a,b){
-      var dx=b.x-a.x, dy=b.y-a.y;
-      var len=Math.hypot(dx,dy);
-      if(len===0) return Math.hypot(p.x-a.x,p.y-a.y);
-      var t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(len*len);
-      var px=a.x+t*dx, py=a.y+t*dy;
-      return Math.hypot(p.x-px,p.y-py);
-    }
-    var dmax=0, idx=0;
-    for(var i=1;i<list.length-1;i++){
-      var d=perpDist(list[i], list[0], list[list.length-1]);
-      if(d>dmax){ dmax=d; idx=i; }
-    }
-    if(dmax>epsilon){
-      var left=dpSimplify(list.slice(0,idx+1), epsilon);
-      var right=dpSimplify(list.slice(idx), epsilon);
-      return left.slice(0,-1).concat(right);
-    }
-    return [list[0], list[list.length-1]];
-  }
-
-  btnBuild3d.addEventListener('click', function(){
     historySuppressed = true;
     var minX = Math.min.apply(null, points.map(function(p){return p.x;}));
     var maxX = Math.max.apply(null, points.map(function(p){return p.x;}));
     var minY = Math.min.apply(null, points.map(function(p){return p.y;}));
     var bboxWpx = Math.max(maxX - minX, 1);
-    var realW = parseFloat(realWidthInput.value) || 10;
     ceilingHeight = parseFloat(ceilingHeightInput.value) || 3;
-    var scale = realW / bboxWpx;
+    var scale;
+    if(scaleMode === 'wall'){
+      var n = points.length;
+      var sp1 = points[scaleEdgeIdx], sp2 = points[(scaleEdgeIdx+1)%n];
+      var pxLen = Math.max(Math.hypot(sp2.x-sp1.x, sp2.y-sp1.y), 1);
+      var realLen = parseFloat(scaleWallLengthInput.value) || 1;
+      scale = realLen / pxLen;
+    } else {
+      var realW = parseFloat(realWidthInput.value) || 10;
+      scale = realW / bboxWpx;
+    }
 
     var worldPts = points.map(function(p){
       return new THREE.Vector2( (p.x - minX) * scale, (p.y - minY) * scale );
@@ -1521,6 +1516,7 @@ var islandWallPanel = $('island-wall-panel'), iwLength = $('iw-length'), iwThick
     stepFooter.classList.remove('hidden');
     vpHud.classList.remove('hidden');
     lensHud.classList.remove('hidden');
+    dimToggleWrap.classList.remove('hidden');
     showPostBuildZones(true);
 
     buildRoom(worldPts);
@@ -1723,6 +1719,19 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
       mouseNDC.y = -((e.clientY-rect.top)/rect.height)*2+1;
       raycaster.setFromCamera(mouseNDC, camera);
 
+      if(dimEnabled){
+        // 치수 표시 모드: 벽·가벽을 바꾸는 모델링 기능(기즈모, 벽 선택 등)은 꺼져 있지만,
+        // 그림만은 그대로 옮길 수 있게 해서, 옮긴 직후 바로 새 위치에 맞는 치수를 선택할 수 있게 합니다.
+        // (그림 위가 아니면 시점 회전만 가능하고, 벽·가벽·그림은 변 단위로 클릭해서 선택합니다.)
+        var dimHit = pickDimTarget();
+        lastMouse.x = e.clientX; lastMouse.y = e.clientY;
+        dimClickStart = dimHit ? { x:e.clientX, y:e.clientY, kind:dimHit.kind, ref:dimHit.ref, point:dimHit.point } : null;
+        if(!dimHit || dimHit.kind !== 'art'){
+          orbiting = true;
+        }
+        return;
+      }
+
       if(wallSelectMode){
         // 벽 선택 모드: 그림·기즈모는 무시하고 벽만 고른다. (드래그하면 시점 회전, 제자리 클릭이면 선택)
         var wsWalls = getPerimeterWalls().filter(function(w){ return (w.mesh && !w.blocking) || (!w.mesh && w.isOpen && w.guide); });
@@ -1781,7 +1790,8 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
             startDragArtwork(art);
             return;
           }
-          selectArtwork(art); startDragArtwork(art); return;
+          selectArtwork(art);
+          startDragArtwork(art); return;
         }
         var fig = figures.filter(function(f){return f.sprite===obj;})[0];
         if(fig){ startDragFigure(fig); return; }
@@ -1792,7 +1802,11 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
       if(iwHits.length){
         var iwObj = iwHits[0].object;
         var hitIw = islandWalls.filter(function(x){return x.boxMesh===iwObj;})[0];
-        if(hitIw){ selectIslandWall(hitIw); if(!hitIw.locked){ startDragIslandWall(hitIw); } return; }
+        if(hitIw){
+          selectIslandWall(hitIw);
+          if(!hitIw.locked){ startDragIslandWall(hitIw); }
+          return;
+        }
       }
 
       orbiting = true;
@@ -1804,6 +1818,22 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
       if(e.pointerType === 'touch' && activeTouches[e.pointerId]){
         activeTouches[e.pointerId].x = e.clientX;
         activeTouches[e.pointerId].y = e.clientY;
+      }
+      if(dimEnabled){
+        if(twoFingerPanning || panning || dragging || orbiting){
+          if(dimHoverEdge){ dimHoverEdge = null; }
+        } else {
+          updateDimHover(e.clientX, e.clientY);
+        }
+        // 치수 표시 모드에서 그림을 누른 채 일정 거리 이상 움직이면, 그 순간 그림 이동으로 전환합니다.
+        if(dimClickStart && dimClickStart.kind === 'art' && !dragging){
+          var dimMoveDx = e.clientX - dimClickStart.x, dimMoveDy = e.clientY - dimClickStart.y;
+          if(Math.hypot(dimMoveDx, dimMoveDy) >= 5){
+            selected = dimClickStart.ref;
+            startDragArtwork(selected);
+            dimClickStart.dragging = true;
+          }
+        }
       }
       if(twoFingerPanning){
         var touchIds = Object.keys(activeTouches);
@@ -1860,6 +1890,20 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
           }
         }
         emptyClickStart = null;
+        if(dimClickStart){
+          if(dimClickStart.dragging){
+            // 치수 표시 모드 중에 그림을 옮긴 경우: 선택 상태를 남기지 않고(패널·기즈모 없이)
+            // 되돌려, 치수 표시 모드의 "시점만 조작" 원칙을 그대로 유지합니다.
+            selected = null;
+          } else {
+            var dimMoved = Math.hypot(e.clientX-dimClickStart.x, e.clientY-dimClickStart.y);
+            if(dimMoved < 5){
+              var pickedEdge = pickNearestEdge(dimClickStart.kind, dimClickStart.ref, dimClickStart.point);
+              if(pickedEdge) toggleDimEdge(pickedEdge);
+            }
+          }
+          dimClickStart = null;
+        }
         orbiting = false;
         panning = false;
         dragging = false;
@@ -2195,7 +2239,7 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
   // 스냅이 꺼져 있고 그림이 선택돼 있을 때만 보이게, 화면에서 항상 비슷한 크기로
   function updateGizmo(){
     if(!gizmo || !camera) return;
-    var show = !!selected && selected.snapOn === false && !wallSelectMode;
+    var show = !!selected && selected.snapOn === false && !wallSelectMode && !dimEnabled;
     gizmo.visible = show;
     if(!show) return;
     gizmo.position.copy(selected.group.position);
@@ -2510,15 +2554,108 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     };
   }
 
+  // ---- 실행 취소/다시 실행 때 그림·가벽이 '새 객체'로 다시 만들어지므로, 그 사이 치수 선택이
+  //      옛 객체를 계속 가리키지 않도록 '그림 id / 가벽 번호 / 벽 자체' 기준으로 옮겨 담는 도우미들 ----
+  var IW_FACE_KEYS = ['frontEntry','backEntry','leftEntry','rightEntry','topEntry'];
+  var snapshotGeneration = 0;     // 실행 취소를 연달아 누를 때, 늦게 끝난 이전 복원이 끼어들지 않게 하는 번호
+  var dimRestoreSaved = null;     // 복원 중 보관해 둔 치수 선택(이식용 형태)
+
+  function captureDimSelectionsForRebuild(){
+    return dimSelectedEdges.map(function(sel){
+      var d = { ownerType: sel.ownerType, edgeKind: sel.edgeKind, anchor: sel.anchor || null };
+      if(sel.ownerType === 'art'){
+        d.artId = sel.owner && sel.owner.id;
+      } else if(sel.ownerType === 'iw'){
+        d.iwIndex = islandWalls.indexOf(sel.owner);
+      } else {
+        // '벽' 소유인데 실제로는 가벽의 한 면이면 가벽 기준으로 바꿔 담습니다.
+        var found = null;
+        islandWalls.forEach(function(iw, i){
+          IW_FACE_KEYS.forEach(function(k){ if(iw[k] === sel.owner) found = { iwIndex:i, key:k }; });
+        });
+        if(found){
+          d.ownerType = 'iw'; d.iwIndex = found.iwIndex;
+          if(sel.edgeKind.indexOf(found.key + '-') !== 0) d.edgeKind = found.key + '-' + sel.edgeKind;
+        } else {
+          d.wall = sel.owner; // 둘레 벽은 실행 취소 때 다시 만들어지지 않으므로 그대로 씁니다.
+        }
+      }
+      return d;
+    });
+  }
+
+  function restoreDimSelectionsAfterRebuild(saved){
+    var out = [];
+    (saved || []).forEach(function(d){
+      var owner = null;
+      if(d.ownerType === 'art'){
+        for(var i=0;i<artworks.length;i++){ if(artworks[i].id === d.artId){ owner = artworks[i]; break; } }
+      } else if(d.ownerType === 'iw'){
+        owner = (d.iwIndex >= 0) ? islandWalls[d.iwIndex] : null;
+      } else {
+        var stillThere = walls.indexOf(d.wall) !== -1
+          || (d.wall && d.wall.isRun && walls.indexOf(d.wall.segments[0]) !== -1);
+        owner = stillThere ? d.wall : null;
+      }
+      if(!owner) return; // 되돌린 상태에 그 그림/벽이 없으면 그 치수만 조용히 빠집니다.
+      var sel = { ownerType: d.ownerType, owner: owner, edgeKind: d.edgeKind };
+      if(d.anchor) sel.anchor = d.anchor;
+      out.push(sel);
+    });
+    dimSelectedEdges = out;
+  }
+
+  // 그림이 실제로 붙어 있는 면까지의 거리(면 범위를 벗어나면 그만큼 벌점). 가벽 앞/뒷면은 기준선이
+  // 두께 중앙에 있으므로 surfaceOffset(두께/2)만큼 바깥의 실제 겉면을 기준으로 잽니다.
+  function wallSurfaceDistance(w, pos){
+    var rel = pos.clone().sub(w.p1);
+    var dist = Math.abs(rel.dot(w.inward) - (w.surfaceOffset || 0));
+    var len = (w.length != null) ? w.length : w.p1.distanceTo(w.p2);
+    var u = rel.dot(w.dir), tol = 0.05;
+    if(u < -tol) dist += (-tol - u);
+    if(u > len + tol) dist += (u - len - tol);
+    if(w.vAxis){
+      var v = rel.dot(w.vAxis), vmin = w.vMin || 0, vmax = (w.vMax != null ? w.vMax : 0);
+      if(v < vmin - tol) dist += (vmin - tol - v);
+      if(v > vmax + tol) dist += (v - vmax - tol);
+    }
+    return dist;
+  }
+
+  // 벽에 붙은 그림마다 '지금 실제로 붙어 있는 면'을 다시 찾아 연결합니다(가벽이 다시 만들어진 뒤 호출).
+  function reassignArtworkWalls(){
+    artworks.forEach(function(a){
+      if(!a.snapped) return;
+      var pos = a.group.position, best = null, bestD = Infinity;
+      walls.forEach(function(w){
+        if(!w || !w.p1 || !w.p2 || !w.inward || !w.dir) return;
+        var d = wallSurfaceDistance(w, pos);
+        if(d < bestD){ bestD = d; best = w; }
+      });
+      if(best){
+        a.wall = best;
+        var nd = a.faceOutward ? best.inward.clone().negate() : best.inward;
+        a.baseQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1), nd);
+      }
+    });
+  }
+
   function applySnapshot(data){
     if(!scene) return;
     historySuppressed = true;
+    var gen = ++snapshotGeneration;
+
+    // 치수 선택을 옛 객체에서 떼어 보관하고, 복원이 끝날 때까지 화면의 치수는 그대로 멈춰 둡니다
+    // (그림 이미지를 다시 불러오는 짧은 순간에 '대상이 없다'고 판단해 치수를 지워버리지 않도록).
+    if(!dimRestoreSaved) dimRestoreSaved = captureDimSelectionsForRebuild();
+    dimRestoring = true;
+    dimHoverEdge = null;
 
     artworks.slice().forEach(function(a){ scene.remove(a.group); });
     figures.slice().forEach(function(f){ scene.remove(f.sprite); });
     islandWalls.slice().forEach(function(iw){
       scene.remove(iw.group);
-      walls = walls.filter(function(w){ return w!==iw.frontEntry && w!==iw.backEntry && w!==iw.leftEntry && w!==iw.rightEntry; });
+      walls = walls.filter(function(w){ return w!==iw.frontEntry && w!==iw.backEntry && w!==iw.leftEntry && w!==iw.rightEntry && w!==iw.topEntry; });
     });
     artworks = []; figures = []; islandWalls = [];
     selected = null; selectedIslandWall = null; multiSelectedArtworks = [];
@@ -2531,7 +2668,10 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
         var poolUrl = imagePool[saved.imageId];
         if(!poolUrl){ resolve(); return; } // 이미지를 찾을 수 없으면 건너뜀 (정상적으론 발생하지 않음)
         var image = new Image();
+        image.onerror = function(){ resolve(); };
         image.onload = function(){
+          // 그 사이 실행 취소를 또 눌렀다면, 이 (이전) 복원은 그림을 만들지 않고 빠집니다(중복 생성 방지).
+          if(gen !== snapshotGeneration){ resolve(); return; }
           createArtwork(image, poolUrl, saved.name, saved.w, saved.h, saved.imageId);
           var a = artworks[artworks.length-1];
           if(saved.d) resizeArtworkDepth(a, saved.d);
@@ -2560,6 +2700,7 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     });
 
     Promise.all(promises).then(function(){
+      if(gen !== snapshotGeneration) return; // 더 최근의 실행 취소/다시 실행이 마무리를 맡습니다.
       (data.figures||[]).forEach(function(f){
         addFigure(f.type);
         var nf = figures[figures.length-1];
@@ -2575,9 +2716,16 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
         iw.locked = !!saved.locked;
         rebuildIslandWallGeometry(iw);
       });
+      // 가벽까지 다 만들어진 뒤에, 가벽에 붙어 있던 그림이 다시 그 가벽 면에 연결되도록 합니다
+      // (그림을 먼저 만들 땐 가벽이 아직 없어서 엉뚱한 둘레 벽에 연결되어 있었습니다).
+      reassignArtworkWalls();
       updateArtworkListUI();
       updateFigureListUI();
       updateIslandWallListUI();
+      // 보관해 둔 치수 선택을 새로 만들어진 그림/가벽에 다시 연결하고, 치수 표시를 재개합니다.
+      restoreDimSelectionsAfterRebuild(dimRestoreSaved);
+      dimRestoreSaved = null;
+      dimRestoring = false;
       historySuppressed = false;
     });
   }
@@ -2907,6 +3055,7 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     scene.remove(a.group);
     artworks = artworks.filter(function(x){return x!==a;});
     multiSelectedArtworks = multiSelectedArtworks.filter(function(x){return x!==a;});
+    dimSelectedEdges = dimSelectedEdges.filter(function(x){return x.owner!==a;});
     if(a.groupId){
       var remain = artworks.filter(function(x){return x.groupId===a.groupId;});
       if(remain.length < 2){ remain.forEach(function(x){ x.groupId = null; }); }
@@ -3495,6 +3644,7 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     stepFooter.classList.remove('hidden');
     vpHud.classList.remove('hidden');
     lensHud.classList.remove('hidden');
+    dimToggleWrap.classList.remove('hidden');
     showPostBuildZones(true);
 
     buildRoom(pts2d);
@@ -3558,6 +3708,7 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
         iw.locked = !!saved.locked;
         rebuildIslandWallGeometry(iw);
       });
+      reassignArtworkWalls(); // 가벽이 만들어진 뒤에 가벽 위 그림들을 올바른 면에 다시 연결
       updateArtworkListUI();
       updateFigureListUI();
       updateIslandWallListUI();
@@ -3600,6 +3751,9 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     iw.backEntry.height = iw.height;
 
     var halfT = iw.thickness/2;
+    // 앞/뒷면 기준선(p1·p2)은 두께 중앙에 있으므로, 실제 겉면은 바깥쪽으로 두께/2 떨어져 있습니다.
+    iw.frontEntry.surfaceOffset = halfT;
+    iw.backEntry.surfaceOffset = halfT;
     var l1 = computeIslandWallLocal(iw, -halfL, -halfT);
     var l2 = computeIslandWallLocal(iw, -halfL, halfT);
     iw.leftEntry.p1 = new THREE.Vector3(l1.x, 0, l1.z);
@@ -3617,6 +3771,29 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     iw.rightEntry.dir = dirWorld(0,-1);
     iw.rightEntry.length = iw.thickness;
     iw.rightEntry.height = iw.height;
+
+    // 윗면: 다른 벽들과 달리 수평으로 누운 면이라, 세로(위/아래) 대신 '두께 방향'이 두
+    // 번째 축이 됩니다. p1을 "가로 0 · 두께 0" 쪽 모서리로 두고 dir=가로 방향,
+    // vAxis=두께 방향으로 설정하면, 다른 벽과 똑같은 u(가로)·v(두께) 좌표계로 다룰 수 있어
+    // 그림 사이 간격·모서리거리 안내선이 다른 면과 동일하게 정확히 계산됩니다.
+    // 주의: 이 '두께 방향 범위'는 안내선 계산 전용(vMin/vMax)으로 따로 둡니다. bottom/
+    // height는 placeOnWall()이 그림을 세로로 놓을 때 쓰는 완전히 다른 값(세로 위치를
+    // iw.height 높이에 고정)이라, 같은 필드를 두께 범위로 덮어쓰면 그림이 박스 중간으로
+    // 가라앉는(통과하는) 문제가 생깁니다.
+    var tc1 = computeIslandWallLocal(iw, -halfL, -halfT);
+    var tc2 = computeIslandWallLocal(iw, halfL, -halfT);
+    iw.topEntry.p1 = new THREE.Vector3(tc1.x, iw.height, tc1.z);
+    iw.topEntry.p2 = new THREE.Vector3(tc2.x, iw.height, tc2.z);
+    iw.topEntry.dir = dirWorld(1,0);
+    iw.topEntry.vAxis = dirWorld(0,1);
+    iw.topEntry.inward = new THREE.Vector3(0,1,0);
+    iw.topEntry.vMin = 0;
+    iw.topEntry.vMax = iw.thickness;
+    // placeOnWall()용: 윗면은 수평면이라 '세로로 고를 범위'가 없고, 항상 박스 윗면
+    // 높이(iw.height)에 딱 고정되어야 합니다. bottom===height로 두면 minY와 maxH가
+    // 사실상 같아져서 point.y 값과 무관하게 항상 iw.height(+작은 오프셋)로 고정됩니다.
+    iw.topEntry.bottom = iw.height;
+    iw.topEntry.height = iw.height;
   }
 
   function rebuildIslandWallGeometry(iw){
@@ -3644,6 +3821,13 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     iw.rightPlane.geometry.dispose();
     iw.rightPlane.geometry = new THREE.PlaneGeometry(iw.thickness, iw.height);
     iw.rightPlane.position.set(iw.length/2 + 0.003, iw.height/2, 0);
+
+    iw.topPlane.geometry.dispose();
+    iw.topPlane.geometry = new THREE.PlaneGeometry(iw.length, iw.thickness);
+    iw.topPlane.position.set(0, iw.height + 0.003, 0);
+    // 충분히 두꺼울 때만 윗면을 그림 배치 스냅 대상으로 켭니다.
+    iw.topEntry.mesh = (iw.thickness >= MIN_TOP_PLACEMENT_THICKNESS) ? iw.topPlane : null;
+    iw.topEntry.length = iw.length;
 
     updateIslandWallTransformData(iw);
   }
@@ -3673,20 +3857,28 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     rightPlane.rotation.y = Math.PI/2;
     group.add(rightPlane);
 
+    var topPlane = new THREE.Mesh(new THREE.PlaneGeometry(1,1), islandWallMat);
+    topPlane.rotation.x = -Math.PI/2;
+    group.add(topPlane);
+
     scene.add(group);
 
     var iw = {
       id:'iwall'+(islandWallCount++),
       group:group, boxMesh:boxMesh, frontPlane:frontPlane, backPlane:backPlane,
-      leftPlane:leftPlane, rightPlane:rightPlane,
+      leftPlane:leftPlane, rightPlane:rightPlane, topPlane:topPlane,
       length:2, thickness:0.12, height:ceilingHeight, locked:false,
       frontEntry:{ mesh:frontPlane, p1:null, p2:null, inward:null, dir:null, length:2 },
       backEntry:{ mesh:backPlane, p1:null, p2:null, inward:null, dir:null, length:2 },
       leftEntry:{ mesh:leftPlane, p1:null, p2:null, inward:null, dir:null, length:0.12 },
-      rightEntry:{ mesh:rightPlane, p1:null, p2:null, inward:null, dir:null, length:0.12 }
+      rightEntry:{ mesh:rightPlane, p1:null, p2:null, inward:null, dir:null, length:0.12 },
+      // 윗면(그림을 눕혀 놓을 수 있는 수평면): 두께가 충분할 때만 mesh가 채워져 스냅 대상이 됩니다.
+      // (아래 bottom/height/vMin/vMax 등은 전부 updateIslandWallTransformData()가 바로 다시
+      // 계산해 덮어쓰므로, 여기 초기값 자체는 의미가 없습니다.)
+      topEntry:{ mesh:null, p1:null, p2:null, inward:new THREE.Vector3(0,1,0), dir:new THREE.Vector3(1,0,0), bottom:0, height:ceilingHeight, length:2 }
     };
     rebuildIslandWallGeometry(iw);
-    walls.push(iw.frontEntry, iw.backEntry, iw.leftEntry, iw.rightEntry);
+    walls.push(iw.frontEntry, iw.backEntry, iw.leftEntry, iw.rightEntry, iw.topEntry);
     islandWalls.push(iw);
     updateIslandWallListUI();
     selectIslandWall(iw);
@@ -3718,20 +3910,25 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     rightPlane.rotation.y = Math.PI/2;
     group.add(rightPlane);
 
+    var topPlane = new THREE.Mesh(new THREE.PlaneGeometry(1,1), islandWallMat);
+    topPlane.rotation.x = -Math.PI/2;
+    group.add(topPlane);
+
     scene.add(group);
 
     var iw = {
       id:'iwall'+(islandWallCount++),
       group:group, boxMesh:boxMesh, frontPlane:frontPlane, backPlane:backPlane,
-      leftPlane:leftPlane, rightPlane:rightPlane,
+      leftPlane:leftPlane, rightPlane:rightPlane, topPlane:topPlane,
       length:length, thickness:thicknessMeters, height:ceilingHeight, locked:false,
       frontEntry:{ mesh:frontPlane, p1:null,p2:null,inward:null,dir:null,length:length },
       backEntry:{ mesh:backPlane, p1:null,p2:null,inward:null,dir:null,length:length },
       leftEntry:{ mesh:leftPlane, p1:null,p2:null,inward:null,dir:null,length:thicknessMeters },
-      rightEntry:{ mesh:rightPlane, p1:null,p2:null,inward:null,dir:null,length:thicknessMeters }
+      rightEntry:{ mesh:rightPlane, p1:null,p2:null,inward:null,dir:null,length:thicknessMeters },
+      topEntry:{ mesh:null, p1:null, p2:null, inward:new THREE.Vector3(0,1,0), dir:new THREE.Vector3(1,0,0), bottom:0, height:ceilingHeight, length:length }
     };
     rebuildIslandWallGeometry(iw);
-    walls.push(iw.frontEntry, iw.backEntry, iw.leftEntry, iw.rightEntry);
+    walls.push(iw.frontEntry, iw.backEntry, iw.leftEntry, iw.rightEntry, iw.topEntry);
     islandWalls.push(iw);
     return iw;
   }
@@ -3754,8 +3951,9 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
 
   function deleteIslandWall(iw){
     scene.remove(iw.group);
-    walls = walls.filter(function(w){ return w!==iw.frontEntry && w!==iw.backEntry && w!==iw.leftEntry && w!==iw.rightEntry; });
+    walls = walls.filter(function(w){ return w!==iw.frontEntry && w!==iw.backEntry && w!==iw.leftEntry && w!==iw.rightEntry && w!==iw.topEntry; });
     islandWalls = islandWalls.filter(function(x){return x!==iw;});
+    dimSelectedEdges = dimSelectedEdges.filter(function(e){ return e.owner!==iw; });
     if(selectedIslandWall===iw){
       selectedIslandWall = null;
       islandWallPanel.classList.remove('show');
@@ -3924,7 +4122,904 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
       updateRotationReadouts();
       updateWallStepVisibility();
       renderer.render(scene, camera);
+      renderDimensionSVG();
     })();
+  }
+
+  /* =========================================================
+     치수 표시 — 규칙은 단순합니다:
+     ① 치수 표시를 켠 상태에서 벽/그림의 '변'(가장자리)을 클릭하면 그 변의 길이가 표시됩니다.
+     ② '변 사이 거리' 스냅을 켠 상태로 변을 두 개 선택하면, 그 두 변 사이의 거리를
+        수직·수평 성분으로 나누어(대각선 없이) 꺾은선 가이드와 함께 보여줍니다.
+  ========================================================= */
+  function fmtCm(m){ return (m*100).toFixed(m < 1 ? 1 : 0) + ' cm'; }
+
+  var DIM_WALL_OFFSET = 0.18;   // 벽 치수선을 벽면에서 실내 쪽으로 띄우는 거리(m)
+  var DIM_ART_OFFSET  = 0.07;   // 그림 치수선을 띄우는 거리(m)
+
+  // 치수 안내선 계산용 '두 번째 축(v)' 범위를 구합니다. 보통은 w.bottom/w.top/w.height를
+  // 그대로 쓰지만, 가벽 윗면(topEntry)처럼 그 필드들이 그림 배치(placeOnWall)의 '세로
+  // 위치 고정'이라는 전혀 다른 용도로 쓰이는 면은 w.vMin/w.vMax라는 별도 필드로 안내선
+  // 범위를 전달합니다. 이렇게 분리해야 두 용도가 서로 값을 덮어쓰지 않습니다.
+  function vSpanOf(w){
+    if(w.vMin!=null && w.vMax!=null) return { bottomY:w.vMin, topY:w.vMax };
+    return { bottomY: w.bottom||0, topY: (w.top!=null ? w.top : (w.height||ceilingHeight)) };
+  }
+
+  /* ---------------------------------------------------------
+     같은 방향으로 곧게 이어지는 둘레 벽 조각들을 치수 표시에서는 '한 장의 벽'으로 다룹니다.
+     (도면에서 한 벽을 여러 점으로 나눠 그렸거나, 중간에 창문·문 구간이 있어 벽이 여러 조각으로
+      나뉜 경우에도, 꺾이지 않고 이어지는 한 줄은 아랫변·윗변이 전체 길이 하나로 잡히고, 조각
+      사이의 이음매는 '모서리'로 잡히지 않습니다. 실제로 꺾이는 곳만 모서리입니다.)
+  --------------------------------------------------------- */
+  var WALL_RUN_COS = Math.cos(Math.PI / 180); // 1° 이내로 같은 방향이면 이어진 것으로 봅니다.
+
+  function buildWallRuns(){
+    var pw = getPerimeterWalls(), n = pw.length;
+    pw.forEach(function(w){ w._run = null; });
+    if(n < 2) return;
+    function joins(a, b){ return a.dir.dot(b.dir) > WALL_RUN_COS && a.p2.distanceTo(b.p1) < 0.01; }
+    var start = -1;
+    for(var i=0;i<n;i++){ if(!joins(pw[(i-1+n)%n], pw[i])){ start = i; break; } }
+    if(start === -1) return;
+    var k = 0;
+    while(k < n){
+      var chain = [pw[(start+k)%n]], j = k + 1;
+      while(j < n && joins(pw[(start+j-1)%n], pw[(start+j)%n])){ chain.push(pw[(start+j)%n]); j++; }
+      if(chain.length > 1){
+        var run = { isRun:true, segments:chain, p1:chain[0].p1.clone(), p2:chain[chain.length-1].p2.clone(),
+                    inward:chain[0].inward.clone() };
+        run.dir = run.p2.clone().sub(run.p1).normalize();
+        run.length = run.p1.distanceTo(run.p2);
+        run.segU = chain.map(function(sg){
+          var u0 = sg.p1.clone().sub(run.p1).dot(run.dir);
+          return { u0:u0, u1:sg.p2.clone().sub(run.p1).dot(run.dir) };
+        });
+        chain.forEach(function(sg){ sg._run = run; });
+      }
+      k = j;
+    }
+  }
+
+  // 둘레 벽 조각 w가 속한 '이어진 한 장의 벽'(없으면 w 자신). 방을 새로 만들면 벽 객체도 새로
+  // 만들어지므로(_run이 아직 없음) 그때 한 번만 다시 계산됩니다.
+  function getWallRun(w){
+    if(!w) return w;
+    if(w._run === undefined && getPerimeterWalls().indexOf(w) !== -1) buildWallRuns();
+    return w._run || w;
+  }
+
+  // 이어진 벽의 높이 범위는 조각들의 현재 아래/위 높이에서 매번 새로 읽어옵니다.
+  function refreshWallRun(run){
+    var b = Infinity, t = -Infinity;
+    run.segments.forEach(function(sg){
+      b = Math.min(b, sg.bottom || 0);
+      t = Math.max(t, (sg.top != null ? sg.top : ceilingHeight));
+    });
+    run.bottom = b; run.top = t; run.height = t;
+  }
+
+  // 창문(벽의 비운 구간)·뚫린 구간(문/통로)·바닥에서 띄운 벽 아래의 빈 곳을 '개구부'로 보고,
+  // 그 크기와 위치를 잴 수 있는 변들을 만듭니다:
+  //  너비(아랫변)·윗변·좌우 높이 / 바닥~개구부 아래(창대 높이) / 개구부 위~벽 위 /
+  //  (이어진 벽이면) 벽 끝 모서리~개구부 좌우까지의 거리.
+  function wallOpeningEdges(w){
+    var out = [], segs = w.isRun ? w.segments : [w];
+    var vs = vSpanOf(w), wallBottom = vs.bottomY, wallTop = vs.topY;
+    var pw = getPerimeterWalls();
+    function pt(u, v){ return w.p1.clone().addScaledVector(w.dir, u).addScaledVector(DIM_WORLD_UP, v); }
+    segs.forEach(function(sg, k){
+      var u0 = w.isRun ? w.segU[k].u0 : 0, u1 = w.isRun ? w.segU[k].u1 : w.length;
+      var sb = sg.bottom || 0, st = (sg.top != null ? sg.top : ceilingHeight);
+      var ob, ot;
+      if(sg.isOpen || !sg.mesh){ ob = sb; ot = st; }        // 뚫린 구간(문·통로)
+      else if(sg.gap){ ob = sg.gap.b; ot = sg.gap.t; }       // 창문
+      else if(sb > 0.05){ ob = 0; ot = sb; }                 // 바닥에서 띄운 벽 아래의 빈 곳
+      else return;
+      var id = 'open-' + pw.indexOf(sg) + '-';
+      var um = (u0 + u1) / 2, vm = (ob + ot) / 2;
+      function add(kind, a, b){ out.push({ ownerType:'wall', owner:w, edgeKind:id+kind, p1:a, p2:b }); }
+      add('w', pt(u0, ob), pt(u1, ob));
+      add('t', pt(u0, ot), pt(u1, ot));
+      add('l', pt(u0, ob), pt(u0, ot));
+      add('r', pt(u1, ob), pt(u1, ot));
+      if(ob > wallBottom + 0.01) add('sill', pt(um, wallBottom), pt(um, ob));
+      if(ot < wallTop - 0.01)    add('head', pt(um, ot), pt(um, wallTop));
+      if(u0 > 0.01)              add('dl', pt(0, vm), pt(u0, vm));
+      if(u1 < w.length - 0.01)   add('dr', pt(u1, vm), pt(w.length, vm));
+    });
+    return out;
+  }
+
+  function sameSegment(a, b){
+    var tol = 0.001 * 0.001;
+    return (a.p1.distanceToSquared(b.p1) < tol && a.p2.distanceToSquared(b.p2) < tol)
+        || (a.p1.distanceToSquared(b.p2) < tol && a.p2.distanceToSquared(b.p1) < tol);
+  }
+
+  // 벽(또는 가벽 면) 하나가 가질 수 있는 4개의 변: 아랫변·윗변·좌측 세로변·우측 세로변.
+  // (이어진 벽(run)이면 전체 길이 기준의 4변이며, 그 위의 창문·개구부 변들도 함께 붙습니다.)
+  function edgeCandidatesForWall(w){
+    if(w.isRun) refreshWallRun(w);
+    // 보통의 벽은 '두 번째 축'이 세로(위/아래, 월드 Y)이지만, 가벽의 윗면처럼 수평으로
+    // 누운 면은 그 자리에 '두께 방향'(w.vAxis)을 대신 씁니다. bottom/top 값은 그 축을
+    // 따라 w.p1에서 얼마나 떨어져 있는지를 뜻합니다(보통 벽은 p1.y가 항상 0이라 기존의
+    // '월드 Y 절대값' 방식과 결과가 똑같습니다).
+    var vAxis = w.vAxis || DIM_WORLD_UP;
+    var vs = vSpanOf(w);
+    var bottomY = vs.bottomY, topY = vs.topY;
+    var b1=w.p1.clone().addScaledVector(vAxis, bottomY);
+    var b2=w.p2.clone().addScaledVector(vAxis, bottomY);
+    var t1=w.p1.clone().addScaledVector(vAxis, topY);
+    var t2=w.p2.clone().addScaledVector(vAxis, topY);
+    var candidates = [
+      { ownerType:'wall', owner:w, edgeKind:'bottom', p1:b1, p2:b2 },
+      { ownerType:'wall', owner:w, edgeKind:'top',    p1:t1, p2:t2 },
+      { ownerType:'wall', owner:w, edgeKind:'left',   p1:b1, p2:t1 },
+      { ownerType:'wall', owner:w, edgeKind:'right',  p1:b2, p2:t2 }
+    ];
+
+    // 이 벽에 걸린 그림들의 테두리를 기준으로 위치를 가늠할 수 있는 '보이지 않는 선'들을 추가합니다.
+    // (평소엔 보이지 않다가, 변과 마찬가지로 마우스를 올리면 노란색으로, 클릭하면 치수로 표시됩니다.)
+    // 창문·개구부의 크기/위치 변(벽의 네 변과 완전히 겹치는 것은 중복이라 뺍니다).
+    var base = candidates.slice();
+    wallOpeningEdges(w).forEach(function(e){
+      if(!base.some(function(b){ return sameSegment(b, e); })) candidates.push(e);
+    });
+
+    candidates = candidates.concat(wallArtworkGuideEdges(w, 'wall', w, ''));
+
+    return candidates;
+  }
+
+  // 가벽은 육면체이므로, 앞면 4변만이 아니라 상자 전체의 변 12개(바닥 4 + 윗면 4 + 세로 기둥 4)를
+  // 실제 치수(length·thickness·height)와 회전을 반영해 그대로 계산합니다.
+  function edgeCandidatesForIslandWall(iw){
+    var halfL = iw.length/2, halfT = iw.thickness/2, H = iw.height;
+    var localCorners = [[-halfL,-halfT], [-halfL,halfT], [halfL,halfT], [halfL,-halfT]];
+    var bottom = localCorners.map(function(c){
+      var p = computeIslandWallLocal(iw, c[0], c[1]);
+      return new THREE.Vector3(p.x, 0, p.z);
+    });
+    var top = localCorners.map(function(c){
+      var p = computeIslandWallLocal(iw, c[0], c[1]);
+      return new THREE.Vector3(p.x, H, p.z);
+    });
+    var candidates = [];
+    for(var i=0;i<4;i++){
+      var j=(i+1)%4;
+      candidates.push({ ownerType:'iw', owner:iw, edgeKind:'bottom'+i, p1:bottom[i], p2:bottom[j] });
+      candidates.push({ ownerType:'iw', owner:iw, edgeKind:'top'+i,    p1:top[i],    p2:top[j]    });
+    }
+    for(var k=0;k<4;k++){
+      candidates.push({ ownerType:'iw', owner:iw, edgeKind:'vert'+k, p1:bottom[k], p2:top[k] });
+    }
+
+    // 가벽의 옆 네 면 + 윗면에도, 일반 벽과 동일하게 걸린 그림의 위치를 가늠하는
+    // '보이지 않는 선'을 추가합니다(윗면은 vAxis가 두께 방향으로 설정되어 있어 같은
+    // 계산식으로 자연스럽게 처리됩니다).
+    ['frontEntry','backEntry','leftEntry','rightEntry','topEntry'].forEach(function(key){
+      var face = iw[key];
+      if(face && face.p1 && face.p2 && face.dir){
+        // 앞/뒷면은 기준선이 두께 중앙에 있으므로 겉면까지(두께/2) 바깥쪽으로 옮겨 그립니다.
+        var shift = (key==='frontEntry' || key==='backEntry') && face.inward
+          ? face.inward.clone().multiplyScalar(halfT) : null;
+        candidates = candidates.concat(wallArtworkGuideEdges(face, 'iw', iw, key+'-', shift));
+      }
+    });
+
+    return candidates;
+  }
+
+  // 그림(a)의 네 모서리를, 벽(w)의 진행 방향(u, w.dir 기준)과 높이(y) 기준으로 투영해
+  // 테두리의 좌/우 끝(uMin/uMax)과 아래/위 끝(yMin/yMax)을 구합니다. (그림이 회전되어 있어도
+  // 실제 월드 좌표의 네 모서리를 기준으로 계산하므로 정확합니다.)
+  function artBoundsOnWall(a, w){
+    a.group.updateMatrixWorld(true);
+    var hw=a.w/2, hh=a.h/2;
+    var corners = [
+      a.group.localToWorld(new THREE.Vector3(-hw,-hh,0)),
+      a.group.localToWorld(new THREE.Vector3( hw,-hh,0)),
+      a.group.localToWorld(new THREE.Vector3(-hw, hh,0)),
+      a.group.localToWorld(new THREE.Vector3( hw, hh,0))
+    ];
+    var vAxis = w.vAxis || DIM_WORLD_UP;
+    var uMin=Infinity, uMax=-Infinity, yMin=Infinity, yMax=-Infinity;
+    corners.forEach(function(c){
+      var rel = c.clone().sub(w.p1);
+      var u = rel.dot(w.dir);
+      var v = rel.dot(vAxis);
+      if(u<uMin) uMin=u;
+      if(u>uMax) uMax=u;
+      if(v<yMin) yMin=v;
+      if(v>yMax) yMax=v;
+    });
+    return { uMin:uMin, uMax:uMax, yMin:yMin, yMax:yMax };
+  }
+
+  // 벽(w)에 걸린 그림들의 "테두리" 기준 보이지 않는 안내선들을 만듭니다.
+  // (바닥↔그림 아랫변, 그림 윗변↔천장, 벽 모서리↔그림 옆변, 그림과 그림 사이 간격)
+  // 구간(min~max)이 겹치는 항목들끼리 하나의 그룹으로 묶습니다(합집합-찾기 방식).
+  // 그림들을 '같은 줄(가로로 나열)'이나 '같은 열(세로로 나열)'로 묶는 데 사용합니다.
+  function clusterByOverlap(items, getMin, getMax){
+    var n = items.length;
+    var parent = items.map(function(_,i){ return i; });
+    function find(x){ while(parent[x]!==x){ x=parent[x]; } return x; }
+    function union(a,b){ var ra=find(a), rb=find(b); if(ra!==rb) parent[ra]=rb; }
+    for(var i=0;i<n;i++){
+      for(var j=i+1;j<n;j++){
+        var aMin=getMin(items[i]), aMax=getMax(items[i]);
+        var bMin=getMin(items[j]), bMax=getMax(items[j]);
+        if(Math.max(aMin,bMin) < Math.min(aMax,bMax)) union(i,j);
+      }
+    }
+    var groups = {};
+    items.forEach(function(it,i){
+      var r = find(i);
+      if(!groups[r]) groups[r] = [];
+      groups[r].push(it);
+    });
+    return Object.keys(groups).map(function(k){ return groups[k]; });
+  }
+
+  // planeShift(선택): 안내선 전체를 평행 이동할 벡터. 가벽의 앞/뒷면은 위치 계산용 기준선(p1·p2)이
+  // 상자 '두께의 한가운데'에 있으므로, 안내선을 실제 겉면 위에 그리려면 두께의 절반만큼 바깥으로
+  // 옮겨야 합니다(옮기지 않으면 치수선이 가벽 몸체 속, 정중앙을 지나가 버립니다).
+  function wallArtworkGuideEdges(w, ownerType, owner, keyPrefix, planeShift){
+    var out = [];
+    // 두 번째 축(v): 보통 벽은 세로(월드 Y), 가벽 윗면처럼 누운 면은 두께 방향(w.vAxis).
+    // ptAt(u,v): 벽의 p1을 기준으로 가로로 u, 그 축으로 v만큼 간 지점.
+    var vAxis = w.vAxis || DIM_WORLD_UP;
+    function ptAt(u,v){
+      var p = w.p1.clone().addScaledVector(w.dir, u).addScaledVector(vAxis, v);
+      if(planeShift) p.add(planeShift);
+      return p;
+    }
+    var vs = vSpanOf(w);
+    var bottomY = vs.bottomY, topY = vs.topY;
+    var onWall = artworks.filter(function(a){
+      return a.snapped && (a.wall===w || (w.isRun && w.segments.indexOf(a.wall) !== -1));
+    });
+    if(!onWall.length) return out;
+
+    var boundsMap = {};
+    onWall.forEach(function(a){ boundsMap[a.id] = artBoundsOnWall(a, w); });
+
+    // 세로 범위(y)가 겹치는 그림들끼리 '같은 줄'로 묶어서, 그 줄 안에서만
+    // 왼쪽 벽 모서리 → 그림 → (그림 사이 간격) → ... → 오른쪽 벽 모서리를 잇습니다.
+    // (세로로 나열된 그림들은 서로 다른 줄로 분리되어, 서로 엉뚱하게 이어지지 않습니다.)
+    var rows = clusterByOverlap(onWall,
+      function(a){ return boundsMap[a.id].yMin; },
+      function(a){ return boundsMap[a.id].yMax; });
+
+    rows.forEach(function(row){
+      var sorted = row.slice().sort(function(x,y){ return boundsMap[x.id].uMin - boundsMap[y.id].uMin; });
+
+      var first = sorted[0], fb = boundsMap[first.id];
+      var firstY = (fb.yMin+fb.yMax)/2;
+      var leftCornerAtHeight = ptAt(0, firstY);
+      var firstLeftEdge = ptAt(fb.uMin, firstY);
+      out.push({ ownerType:ownerType, owner:owner, edgeKind:keyPrefix+'hguide-corner-l-'+first.id, p1:leftCornerAtHeight, p2:firstLeftEdge });
+
+      var last = sorted[sorted.length-1], lb = boundsMap[last.id];
+      var lastY = (lb.yMin+lb.yMax)/2;
+      var wallU = w.p2.clone().sub(w.p1).dot(w.dir); // p2의 가로 위치(일반적으로 벽 길이)
+      var rightCornerAtHeight = ptAt(wallU, lastY);
+      var lastRightEdge = ptAt(lb.uMax, lastY);
+      out.push({ ownerType:ownerType, owner:owner, edgeKind:keyPrefix+'hguide-corner-r-'+last.id, p1:lastRightEdge, p2:rightCornerAtHeight });
+
+      // 그림들의 높이가 정확히 같지 않아도(손으로 배치하면 보통 조금씩 다릅니다) 간격선은 항상
+      // 생성합니다. 두 중심 높이의 평균을 공통 높이로 써서 수평선 하나로 표시합니다.
+      for(var gi=0; gi<sorted.length-1; gi++){
+        var a1=sorted[gi], a2=sorted[gi+1];
+        var b1=boundsMap[a1.id], b2=boundsMap[a2.id];
+        var y1=(b1.yMin+b1.yMax)/2, y2=(b2.yMin+b2.yMax)/2;
+        var gapY = (y1+y2)/2;
+        var gapP1 = ptAt(b1.uMax, gapY);
+        var gapP2 = ptAt(b2.uMin, gapY);
+        out.push({ ownerType:ownerType, owner:owner, edgeKind:keyPrefix+'hguide-gap-'+a1.id+'-'+a2.id, p1:gapP1, p2:gapP2 });
+      }
+    });
+
+    // 가로 범위(u)가 겹치는 그림들끼리 '같은 열(세로로 나열)'로 묶어서, 그 열 안에서만
+    // 바닥 → 그림 → (그림 사이 간격) → ... → 천장을 잇습니다.
+    var cols = clusterByOverlap(onWall,
+      function(a){ return boundsMap[a.id].uMin; },
+      function(a){ return boundsMap[a.id].uMax; });
+
+    cols.forEach(function(col){
+      var sorted = col.slice().sort(function(x,y){ return boundsMap[x.id].yMin - boundsMap[y.id].yMin; });
+
+      var lowest = sorted[0], lob = boundsMap[lowest.id];
+      var lowestU = (lob.uMin+lob.uMax)/2;
+      out.push({ ownerType:ownerType, owner:owner, edgeKind:keyPrefix+'vguide-corner-lo-'+lowest.id, p1:ptAt(lowestU,bottomY), p2:ptAt(lowestU,lob.yMin) });
+
+      var highest = sorted[sorted.length-1], hib = boundsMap[highest.id];
+      var highestU = (hib.uMin+hib.uMax)/2;
+      out.push({ ownerType:ownerType, owner:owner, edgeKind:keyPrefix+'vguide-corner-hi-'+highest.id, p1:ptAt(highestU,hib.yMax), p2:ptAt(highestU,topY) });
+
+      // 가로 위치가 정확히 같지 않아도(손으로 배치하면 보통 조금씩 다릅니다) 간격선은 항상
+      // 생성합니다. 두 중심 가로 위치의 평균을 공통 위치로 써서 수직선 하나로 표시합니다.
+      for(var vi=0; vi<sorted.length-1; vi++){
+        var va1=sorted[vi], va2=sorted[vi+1];
+        var vb1=boundsMap[va1.id], vb2=boundsMap[va2.id];
+        var u1=(vb1.uMin+vb1.uMax)/2, u2=(vb2.uMin+vb2.uMax)/2;
+        var gapU = (u1+u2)/2;
+        out.push({ ownerType:ownerType, owner:owner, edgeKind:keyPrefix+'vguide-gap-'+va1.id+'-'+va2.id, p1:ptAt(gapU, vb1.yMax), p2:ptAt(gapU, vb2.yMin) });
+      }
+    });
+
+    // 각 안내선이 어느 면(w)에 속한 것인지 기록해 둡니다(치수선을 그 면의 바깥 방향으로 띄울 때 사용).
+    out.forEach(function(e){ e.face = w; });
+    return out;
+  }
+
+  // 그림(액자) 하나가 가질 수 있는 4개의 변. 그림의 실제 회전·기울기를 그대로 반영하기 위해
+  // 로컬 좌표(가로/세로 절반 크기)를 그룹의 월드 변환으로 옮겨서 구합니다.
+  function edgeCandidatesForArt(a){
+    a.group.updateMatrixWorld(true);
+    var hw=a.w/2, hh=a.h/2;
+    var TL=a.group.localToWorld(new THREE.Vector3(-hw, hh, 0));
+    var TR=a.group.localToWorld(new THREE.Vector3( hw, hh, 0));
+    var BL=a.group.localToWorld(new THREE.Vector3(-hw,-hh, 0));
+    var BR=a.group.localToWorld(new THREE.Vector3( hw,-hh, 0));
+    return [
+      { ownerType:'art', owner:a, edgeKind:'top',    p1:TL, p2:TR },
+      { ownerType:'art', owner:a, edgeKind:'bottom', p1:BL, p2:BR },
+      { ownerType:'art', owner:a, edgeKind:'left',   p1:TL, p2:BL },
+      { ownerType:'art', owner:a, edgeKind:'right',  p1:TR, p2:BR }
+    ];
+  }
+
+  function pointSegDistSq(pt, p1, p2){
+    var ab = p2.clone().sub(p1);
+    var abLenSq = ab.lengthSq();
+    var t = abLenSq > 1e-9 ? pt.clone().sub(p1).dot(ab)/abLenSq : 0;
+    t = Math.max(0, Math.min(1, t));
+    var proj = p1.clone().addScaledVector(ab, t);
+    return pt.distanceToSquared(proj);
+  }
+
+  // 클릭한 지점(point)에서 가장 가까운 변을 찾습니다. (벽을 클릭하면 4변 중, 그림을 클릭하면
+  // 4변 중 클릭 지점과 가장 가까운 하나만 선택되도록 합니다.)
+  function pickNearestEdge(kind, ref, point){
+    if(!ref || !point) return null;
+    var candidates = kind==='art' ? edgeCandidatesForArt(ref) : (kind==='iw' ? edgeCandidatesForIslandWall(ref) : edgeCandidatesForWall(getWallRun(ref)));
+    var best=null, bestD=Infinity;
+    candidates.forEach(function(c){
+      var d = pointSegDistSq(point, c.p1, c.p2);
+      if(d<bestD){ bestD=d; best=c; }
+    });
+    return best;
+  }
+
+  // 치수 표시 모드에서 화면의 벽·가벽·그림을 하나의 대상 목록으로 모아 레이캐스트합니다.
+  // (거리순으로 가장 가까운 것 하나만 반환 — 가려진 뒤쪽 물체는 자동으로 무시됩니다.)
+  function dimRaycastTargets(){
+    var meshes = [], owners = [];
+    getPerimeterWalls().forEach(function(w){
+      // 뚫린 벽(문/창 등 개구부)은 실제 벽 메시가 없으므로, 안내용 투명 프록시 면으로 레이캐스트합니다.
+      var target = w.mesh || (w.guide && w.guide.userData.proxy);
+      if(target){ meshes.push(target); owners.push({kind:'wall', ref:w}); }
+    });
+    islandWalls.forEach(function(iw){
+      if(iw.boxMesh){ meshes.push(iw.boxMesh); owners.push({kind:'iw', ref:iw}); }
+    });
+    artworks.forEach(function(a){
+      meshes.push(a.plane); owners.push({kind:'art', ref:a});
+    });
+    return { meshes:meshes, owners:owners };
+  }
+
+  // 현재 raycaster로 가장 가까운 대상을 찾아 {kind, ref, point}를 반환합니다(없으면 null).
+  function pickDimTarget(){
+    var t = dimRaycastTargets();
+    if(!t.meshes.length) return null;
+    var hits = raycaster.intersectObjects(t.meshes);
+    if(!hits.length) return null;
+    var idx = t.meshes.indexOf(hits[0].object);
+    var owner = t.owners[idx];
+    return { kind:owner.kind, ref:owner.ref, point:hits[0].point.clone() };
+  }
+
+  // 마우스를 움직일 때(드래그 중이 아닐 때만) 가리키고 있는 변을 미리 계산해 노란색으로 보여줍니다.
+  function updateDimHover(clientX, clientY){
+    if(!dimEnabled || !renderer || !camera){ dimHoverEdge = null; return; }
+    var dom = renderer.domElement;
+    var rect = dom.getBoundingClientRect();
+    var nx = ((clientX-rect.left)/rect.width)*2-1;
+    var ny = -((clientY-rect.top)/rect.height)*2+1;
+    if(nx<-1 || nx>1 || ny<-1 || ny>1){ dimHoverEdge = null; return; }
+    mouseNDC.x = nx; mouseNDC.y = ny;
+    raycaster.setFromCamera(mouseNDC, camera);
+    var target = pickDimTarget();
+    dimHoverEdge = target ? pickNearestEdge(target.kind, target.ref, target.point) : null;
+  }
+
+  function sameEdge(e1,e2){ return e1.owner===e2.owner && e1.edgeKind===e2.edgeKind; }
+
+  // 안전장치: 소유자 표기(벽/가벽)가 달라도, 같은 그림의 같은 종류 안내선이고 화면상 같은 자리
+  // (양 끝점이 1cm 이내)에 있으면 같은 치수로 봅니다. 화면에 보이는 선을 클릭했는데 내부 표기
+  // 차이 때문에 지워지지 않고 중복으로 추가되는 일이 다시는 없도록 합니다.
+  function sameGuideLine(e1,e2){
+    var g1 = stripGuidePrefix(e1.edgeKind||''), g2 = stripGuidePrefix(e2.edgeKind||'');
+    if(!g1 || !g2 || g1.rest !== g2.rest) return false;
+    var tol = 0.01*0.01;
+    return (e1.p1.distanceToSquared(e2.p1) < tol && e1.p2.distanceToSquared(e2.p2) < tol)
+        || (e1.p1.distanceToSquared(e2.p2) < tol && e1.p2.distanceToSquared(e2.p1) < tol);
+  }
+
+  // 치수 표시 모드에서 클릭으로 변을 토글합니다.
+  // 기존 선택과 "같은 변인지"는 저장해 둔 edgeKind 문자열을 그대로 비교하지 않고, 각 선택을
+  // liveEdgeFor()로 "지금 이 순간 실제로 가리키는 변"까지 다시 계산한 뒤 비교합니다.
+  // (그림을 다른 면/벽으로 옮겼다가 같은 자리로 되돌아오는 등, 선택의 edgeKind가 간격↔모서리거리
+  // 전환이나 면 이동으로 아직 새로고침되지 않은 찰나에 클릭해도, 항상 "현재 실제 위치" 기준으로
+  // 비교하므로 이미 있는 치수를 못 알아보고 똑같은 자리에 중복으로 하나 더 추가하는 일이 없습니다.)
+  function toggleDimEdge(edge){
+    var idx = -1;
+    for(var i=0;i<dimSelectedEdges.length;i++){
+      var live = liveEdgeFor(dimSelectedEdges[i]);
+      if(live && (sameEdge(live, edge) || sameGuideLine(live, edge))){ idx=i; break; }
+    }
+    if(idx>-1){ dimSelectedEdges.splice(idx,1); }
+    else {
+      if((edge.ownerType==='wall' || edge.ownerType==='iw') && !edge.anchor){
+        edge.anchor = anchorFromGuideKind(edge.edgeKind);
+      }
+      dimSelectedEdges.push(edge);
+    }
+  }
+
+  function clearDimSelections(){
+    dimSelectedEdges = [];
+    dimLastEntries = [];
+    dimRestoreSaved = null; // 복원 중에 '모두 지우기'를 눌렀다면 복원 후에도 지운 상태를 유지
+  }
+
+  // edgeKind 문자열에서 (가벽의 경우 앞에 붙는 'frontEntry-' 같은 접두어를 떼어내고)
+  // 'hguide-...'/'vguide-...' 부분만 분리합니다. 그림 가이드 선이 아니면 null.
+  function stripGuidePrefix(kind){
+    var idx = kind.indexOf('hguide-');
+    if(idx === -1) idx = kind.indexOf('vguide-');
+    if(idx === -1) return null;
+    return { prefix: kind.slice(0, idx), rest: kind.slice(idx) };
+  }
+
+  // 'rest'(접두어를 뗀 부분)를 그림 가이드 선의 종류별로 분석합니다.
+  // (그림 id는 'art0'처럼 하이픈이 없으므로 아래 패턴으로 안전하게 분리됩니다.)
+  function parseGuideKind(rest){
+    var m;
+    if((m = /^hguide-corner-l-(.+)$/.exec(rest))) return {type:'hguide-corner-l', id:m[1]};
+    if((m = /^hguide-corner-r-(.+)$/.exec(rest))) return {type:'hguide-corner-r', id:m[1]};
+    if((m = /^hguide-gap-(.+)-(.+)$/.exec(rest)))  return {type:'hguide-gap', id1:m[1], id2:m[2]};
+    if((m = /^vguide-corner-lo-(.+)$/.exec(rest))) return {type:'vguide-corner-lo', id:m[1]};
+    if((m = /^vguide-corner-hi-(.+)$/.exec(rest))) return {type:'vguide-corner-hi', id:m[1]};
+    if((m = /^vguide-gap-(.+)-(.+)$/.exec(rest)))  return {type:'vguide-gap', id1:m[1], id2:m[2]};
+    return null;
+  }
+
+  // 접두어(prefix, 예: 가벽 면 이름 'frontEntry-')는 무시하고, "본질적으로 같은 가이드 선인지"
+  // (rest 부분)만으로 찾습니다. 그림이 가벽의 다른 면으로 옮겨지거나, 가벽↔일반 벽 사이를
+  // 오갈 때는 접두어 자체가 통째로 달라지므로(혹은 일반 벽은 접두어가 아예 없으므로),
+  // 접두어를 고집하면 분명히 있는 선도 못 찾고 놓치게 됩니다.
+  function findGuideCandidateByRest(cands, rest){
+    for(var i=0;i<cands.length;i++){
+      var g = stripGuidePrefix(cands[i].edgeKind);
+      if(g && g.rest === rest) return cands[i];
+    }
+    return null;
+  }
+
+  // 선택해둔 그림-위치 가이드 선(간격/모서리 거리)이 그림을 옮긴 뒤 더 이상 존재하지 않을 때,
+  // 의미상 가장 가까운 다른 가이드 선으로 자동 전환합니다:
+  //  - '그림 사이 간격'을 보던 중 그 중 한 그림이 멀어져 더 이상 나란히 붙어있지 않게 되면
+  //    → 남은 그림의 '벽까지 거리'(그 간격이 있던 쪽)를 대신 보여줍니다.
+  //  - '그림과 벽 사이 거리'를 보던 중 그 사이에 다른 그림이 들어와 더 이상 벽에 닿지 않으면
+  //    → 새로 생긴 '그림 사이 간격'을 대신 보여줍니다.
+  // 특정 그림(id)이 아직 관련되어 있는 vguide-* 혹은 hguide-* 후보를 아무거나(모서리든 간격이든)
+  // 찾아냅니다. 간격의 '상대방'이 또 다른 그림으로 바뀌어서(예: A-B 간격이었다가 B가 떠나고
+  // A-C 간격으로 재구성됨) 기존의 1단계 변환(간격→모서리, 모서리→간격)만으로는 못 찾는 경우를
+  // 대비한 더 넓은 보강 탐색입니다.
+  function findAnyGuideInvolving(cands, guideBase, id){
+    var re = new RegExp('(^|-)' + id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '($|-)');
+    for(var i=0;i<cands.length;i++){
+      var g = stripGuidePrefix(cands[i].edgeKind);
+      if(!g) continue;
+      if(g.rest.indexOf(guideBase) !== 0) continue;
+      if(re.test(g.rest)) return cands[i];
+    }
+    return null;
+  }
+
+  // 가이드 선 종류의 문자열(edgeKind)로부터, 그 선이 "본질적으로 어떤 그림의 어느 쪽을
+  // 추적하는 선인지"를 뽑아냅니다. 간격 선은 양쪽 그림(id1=앞쪽/아래쪽, id2=뒤쪽/위쪽)을,
+  // 모서리거리 선은 그 그림 하나(id1)와 방향(side1)을 가리킵니다.
+  // 이 anchor 정보는 선택을 만든 "최초 1번"만 계산해서 선택 객체에 고정으로 붙여두고,
+  // 이후 간격↔모서리거리로 계속 모습이 바뀌어도(=edgeKind 문자열이 계속 달라져도) 절대
+  // 다시 계산하지 않습니다 - 그래야 두 개의 서로 다른 선택이 한 순간 우연히 똑같은 선으로
+  // 겹쳤다가(예: 그림 세 개가 한 줄로 붙어 간격이 하나로 합쳐짐) 다시 떨어졌을 때,
+  // 각자 원래 자신이 보고 있던 그림 쪽으로 정확히 되돌아갈 수 있습니다. (이 anchor가 없으면,
+  // 겹치는 순간 두 선택의 문자열이 완전히 같아져 버려서 "어느 쪽이 원래 어느 그림이었는지"
+  // 정보가 사라지고, 다시 떨어질 때 둘 다 똑같은 쪽으로 계산되어 버려 한쪽 치수가 영영
+  // 사라져 보이는 버그가 생깁니다.)
+  function anchorFromGuideKind(kind){
+    var g = stripGuidePrefix(kind);
+    if(!g) return null;
+    var parsed = parseGuideKind(g.rest);
+    if(!parsed) return null;
+    var base = parsed.type.indexOf('vguide') === 0 ? 'vguide' : 'hguide';
+    if(parsed.type === 'vguide-gap' || parsed.type === 'hguide-gap'){
+      var side1 = base === 'vguide' ? 'hi' : 'r';
+      var side2 = base === 'vguide' ? 'lo' : 'l';
+      return { base:base, id1:parsed.id1, side1:side1, id2:parsed.id2, side2:side2 };
+    }
+    // corner-* : 타입 이름 끝의 'lo'/'hi'/'l'/'r'가 곧 side1.
+    var side = parsed.type.slice(parsed.type.lastIndexOf('-')+1);
+    return { base:base, id1:parsed.id, side1:side };
+  }
+
+  // anchor의 한쪽(id/side)이 지금 이 순간 어떤 후보 변으로 보여야 하는지 찾습니다.
+  // (그 자리가 지금 모서리거리이면 corner-<side>-<id>를, 간격으로 바뀌었으면 그 그림이
+  //  낀 간격을, 그마저도 없으면 - 혹시 몰라 - id가 들어간 아무 가이드 선이든 찾습니다.)
+  // 접두어는 일부러 따지지 않습니다 - 그림이 가벽의 다른 면이나 다른 벽으로 옮겨지면
+  // 접두어 자체가 바뀌므로(일반 벽은 접두어가 아예 없음), id/방향만으로 찾아야 합니다.
+  function findGuideForAnchorSide(cands, base, id, side){
+    var cornerRest = (base==='vguide') ? ('vguide-corner-'+side+'-'+id) : ('hguide-corner-'+side+'-'+id);
+    var hit = findGuideCandidateByRest(cands, cornerRest);
+    if(hit) return hit;
+    var gapRestPrefix = base + '-gap-';
+    for(var i=0;i<cands.length;i++){
+      var g = stripGuidePrefix(cands[i].edgeKind);
+      if(!g || g.rest.indexOf(gapRestPrefix) !== 0) continue;
+      var ids = g.rest.slice(gapRestPrefix.length).split('-');
+      if(ids.indexOf(id) !== -1) return cands[i];
+    }
+    return findAnyGuideInvolving(cands, base, id);
+  }
+
+  function fallbackGuideEdge(sel, cands){
+    // 선택을 처음 만들 때 계산해 둔 anchor가 있으면 그것만 신뢰하고, (과거 버전 호환을 위해)
+    // 혹시 없다면 지금의(이미 다른 모습으로 바뀌었을 수 있는) edgeKind에서라도 최선으로 추정합니다.
+    var anchor = sel.anchor || anchorFromGuideKind(sel.edgeKind);
+    if(!anchor) return null;
+
+    if(anchor.id2 !== undefined){
+      // 원래 '간격' 선이었던 선택: 두 그림이 지금도 바로 그 간격으로 붙어있으면 그대로,
+      // 아니면 둘 중 id1 쪽(선택을 대표하는 쪽)의 모서리거리/간격을 따라갑니다.
+      var exact = findGuideCandidateByRest(cands, anchor.base+'-gap-'+anchor.id1+'-'+anchor.id2)
+               || findGuideCandidateByRest(cands, anchor.base+'-gap-'+anchor.id2+'-'+anchor.id1);
+      if(exact) return exact;
+      return findGuideForAnchorSide(cands, anchor.base, anchor.id1, anchor.side1);
+    }
+    // 원래 '모서리거리' 선이었던 선택.
+    return findGuideForAnchorSide(cands, anchor.base, anchor.id1, anchor.side1);
+  }
+
+  // 선택해 둔 변(sel)이 "지금 이 순간" 실제로 어디에 있는지 다시 계산합니다.
+  // (그림이나 벽이 움직였으면 그 변의 좌표도 매 프레임 새로 계산되어 함께 따라오고,
+  //  더 이상 존재하지 않는 변이면(예: 그림이 다른 벽으로 옮겨감) null을 반환합니다.
+  //  단, 그림-위치 가이드 선은 간격↔모서리거리 형태가 바뀌었을 뿐일 수 있으므로
+  //  fallbackGuideEdge로 의미상 가장 가까운 선을 찾아 자동으로 바꿔 보여줍니다.)
+  // 그림이 통째로 다른 벽(혹은 가벽)으로 옮겨져서, 원래 선택이 가리키던 벽 위에서는
+  // 더 이상 그 그림의 흔적을 전혀 찾을 수 없을 때, 모든 벽과 가벽을 다시 뒤져 그 그림이
+  // 지금 어느 벽에 가 있는지 찾아 그 쪽의 해당 가이드 선으로 선택을 옮겨줍니다.
+  // (원래 종류(ownerType)와 같은 쪽을 먼저 찾아보고, 없으면 반대 쪽도 찾아봅니다 -
+  //  일반 벽에 걸려있던 그림을 가벽으로 옮긴 경우 등도 자연스럽게 따라가도록.)
+  function findGuideAcrossAllWalls(anchor, preferredOwnerType){
+    function search(groups){
+      for(var g=0; g<groups.length; g++){
+        var hit = fallbackGuideEdge({ anchor:anchor, edgeKind:'' }, groups[g]);
+        if(hit) return hit;
+      }
+      return null;
+    }
+    // walls 배열에는 가벽의 각 면(frontEntry 등)도 들어 있습니다. 이걸 '일반 벽'으로 취급해
+    // 검색하면, 그림을 일반 벽에서 가벽으로 되돌렸을 때 선택이 가벽(iw)이 아니라 가벽 면을
+    // '일반 벽'으로 본 엉뚱한 소유자로 옮겨집니다. 그러면 화면의 같은 선을 클릭해도(클릭은 항상
+    // 가벽 기준으로 계산됨) 같은 선으로 인식되지 않아 지워지지 않고 하나가 더 겹쳐 생깁니다.
+    // 그래서 가벽 면은 여기서 제외하고, 가벽 쪽 검색(iwGroups)으로만 찾습니다.
+    var iwFaces = [];
+    islandWalls.forEach(function(iw){
+      ['frontEntry','backEntry','leftEntry','rightEntry','topEntry'].forEach(function(k){ if(iw[k]) iwFaces.push(iw[k]); });
+    });
+    // 같은 방향으로 이어진 벽 조각들은 '한 장의 벽'으로 찾습니다(클릭도 그 기준이라야 같은 선으로 인식됨).
+    var runs = [];
+    walls.forEach(function(w){
+      if(iwFaces.indexOf(w) !== -1) return;
+      var r = getWallRun(w);
+      if(runs.indexOf(r) === -1) runs.push(r);
+    });
+    var wallGroups = runs.map(function(w){ return edgeCandidatesForWall(w); });
+    var iwGroups = islandWalls.map(function(iw){ return edgeCandidatesForIslandWall(iw); });
+    if(preferredOwnerType === 'iw') return search(iwGroups) || search(wallGroups);
+    return search(wallGroups) || search(iwGroups);
+  }
+
+  function liveEdgeFor(sel){
+    // 장면에서 이미 사라진 그림(삭제되었거나 실행 취소로 새 객체로 바뀐 옛 그림)의 변은 더 이상 그리지
+    // 않습니다. (이 검사가 없으면 옛 그림의 마지막 좌표로 치수가 벽에 박힌 채 남아 있게 됩니다.)
+    if(sel.ownerType==='art' && artworks.indexOf(sel.owner) === -1) return null;
+    // 벽 조각을 직접 가리키는 선택이면, 그 조각이 속한 '이어진 한 장의 벽'으로 바꿔 줍니다.
+    if(sel.ownerType==='wall'){ var run = getWallRun(sel.owner); if(run !== sel.owner) sel.owner = run; }
+    var cands = sel.ownerType==='art' ? edgeCandidatesForArt(sel.owner)
+              : sel.ownerType==='iw'  ? edgeCandidatesForIslandWall(sel.owner)
+              : edgeCandidatesForWall(sel.owner);
+    for(var i=0;i<cands.length;i++){ if(cands[i].edgeKind===sel.edgeKind) return cands[i]; }
+    if(sel.ownerType==='wall' || sel.ownerType==='iw'){
+      if(!sel.anchor) sel.anchor = anchorFromGuideKind(sel.edgeKind);
+      var fb = fallbackGuideEdge(sel, cands);
+      if(fb){ sel.edgeKind = fb.edgeKind; return fb; }
+      if(sel.anchor){
+        var moved = findGuideAcrossAllWalls(sel.anchor, sel.ownerType);
+        if(moved){
+          sel.ownerType = moved.ownerType;
+          sel.owner = moved.owner;
+          sel.edgeKind = moved.edgeKind;
+          return moved;
+        }
+      }
+    }
+    return null;
+  }
+
+  // 선택된 변 하나하나의 길이를 표시하는 항목들.
+  // 그림의 변은 벽에 붙어있으면(스냅) 그 벽의 안쪽 방향(inward)으로 치수선을 띄우고,
+  // 자유 배치된 그림은 띄우지 않고 변 위에 그대로 표시합니다.
+  // (매 프레임 현재 좌표를 다시 계산하므로, 그림·벽을 옮기면 치수도 실시간으로 함께 따라옵니다.)
+  function computeEdgeLengthEntries(){
+    // 실행 취소/다시 실행으로 장면을 다시 만드는 중에는 선택을 건드리지 않고 직전 치수를 그대로 보여줍니다.
+    if(dimRestoring) return dimLastEntries;
+    var entries = [];
+    var stillValid = [];
+    // 서로 다른 선택(sel)이 (간격↔벽거리 자동 전환 등으로) 결국 같은 변을 가리키게 될 수 있습니다.
+    // 이 경우 완전히 겹치는 치수선을 두 번 그리면 하나는 다른 하나에 그대로 가려져 마치
+    // "그 중 하나가 사라진 것"처럼 보이므로, 이미 추가한 변과 같으면 한 번만 그립니다
+    // (선택 자체는 그대로 유지되므로, 다시 달라지면 다음 프레임에 다시 따로 표시됩니다 - 두 선택이
+    // 일시적으로 같은 변에 겹쳤다가 다시 갈라지는 경우, 각자 원래 보던 자리로 되돌아가야 하므로
+    // 여기서 배열 자체를 건드려 하나를 영구히 지워버리면 안 됩니다. 진짜 '중복 선택'이 생기는
+    // 문제는 toggleDimEdge()가 클릭 시점에 liveEdgeFor()로 항상 최신 상태를 비교하도록 해서
+    // 애초에 중복이 추가되지 않게 막습니다.).
+    var seenEdges = [];
+    dimSelectedEdges.forEach(function(sel){
+      var edge = liveEdgeFor(sel);
+      if(!edge) return; // 더 이상 존재하지 않는 변(그림이 다른 벽으로 옮겨진 경우 등)은 자동으로 제외
+      stillValid.push(sel);
+      var isDup = seenEdges.some(function(s){
+        return s.ownerType===edge.ownerType && s.owner===edge.owner && s.edgeKind===edge.edgeKind;
+      });
+      if(isDup) return;
+      seenEdges.push({ ownerType:edge.ownerType, owner:edge.owner, edgeKind:edge.edgeKind });
+      var len = edge.p1.distanceTo(edge.p2);
+      var offsetDir = null, offsetDist = 0, color;
+      if(edge.ownerType==='wall'){
+        offsetDir = edge.owner.inward; offsetDist = DIM_WALL_OFFSET; color = edge.forceColor || 'arch';
+      } else if(edge.ownerType==='iw'){
+        // 가벽은 사방에서 보일 수 있으므로, 상자 중심에서 변의 중점으로 향하는(수평) 방향으로 띄웁니다.
+        color = 'arch';
+        var iw = edge.owner;
+        if(edge.face && edge.face.inward && Math.abs(edge.face.inward.y) < 0.5){
+          // 세워진 면(앞·뒤·좌·우)에 걸린 그림의 안내선은 그 면의 바깥 방향으로 띄웁니다.
+          offsetDir = edge.face.inward; offsetDist = DIM_WALL_OFFSET;
+        } else {
+          var mid = edge.p1.clone().lerp(edge.p2, 0.5);
+          var away = new THREE.Vector3(mid.x - iw.group.position.x, 0, mid.z - iw.group.position.z);
+          if(away.lengthSq() < 1e-6) away.set(0,0,1); else away.normalize();
+          offsetDir = away; offsetDist = DIM_WALL_OFFSET;
+        }
+      } else {
+        color = 'art';
+        var art = edge.owner;
+        if(art.snapped && art.wall && art.wall.inward){
+          offsetDir = art.wall.inward; offsetDist = DIM_ART_OFFSET;
+        } else {
+          // 벽에 붙어있지 않은(자유 배치) 그림은 기준이 될 벽이 없으므로 위쪽으로 살짝 띄웁니다.
+          offsetDir = new THREE.Vector3(0,1,0); offsetDist = DIM_ART_OFFSET;
+        }
+      }
+      entries.push({ kind:'edge', p1:edge.p1, p2:edge.p2, text:fmtCm(len), color:color,
+        offsetDir:offsetDir, offsetDist:offsetDist });
+    });
+    if(stillValid.length !== dimSelectedEdges.length) dimSelectedEdges = stillValid;
+    dimLastEntries = entries;
+    return entries;
+  }
+
+  function computeDimensionEntries(){
+    return computeEdgeLengthEntries();
+  }
+
+  // 각 항목의 실제 측정점(p1,p2)과, 오프셋이 적용된 치수선의 양 끝점(linep1,linep2)을 계산합니다.
+  function resolveDimLinePoints(e){
+    var linep1 = e.p1, linep2 = e.p2;
+    if(e.offsetDir && e.offsetDist){
+      linep1 = e.p1.clone().addScaledVector(e.offsetDir, e.offsetDist);
+      linep2 = e.p2.clone().addScaledVector(e.offsetDir, e.offsetDist);
+    }
+    return { p1:e.p1, p2:e.p2, linep1:linep1, linep2:linep2 };
+  }
+
+  function projectToPixel(point3d, widthPx, heightPx){
+    var v = point3d.clone().project(camera);
+    return { x:(v.x+1)/2*widthPx, y:(1-v.y)/2*heightPx, behind: v.z>1 };
+  }
+
+  // 치수선의 색상 클래스(건축=어두운 색 / 그림·거리=포인트색)를 결정합니다.
+  function dimColorClass(e){
+    return e.color==='arch' ? 'arch-line' : 'art-line';
+  }
+
+  // 치수선 끝에 그리는 짧은 사선 눈금(스케치업 스타일의 화살표 대용).
+  function tickVec(ax, ay, bx, by){
+    var dx=bx-ax, dy=by-ay, len=Math.hypot(dx,dy)||1;
+    var ux=dx/len, uy=dy/len;
+    return { x: ux*0.7071 - uy*0.7071, y: ux*0.7071 + uy*0.7071 };
+  }
+
+  function renderDimensionSVG(){
+    if(!dimOverlay) return;
+    if(!dimEnabled || !camera || !threeContainerHolder){
+      dimOverlay.innerHTML = '';
+      return;
+    }
+    var entries = computeDimensionEntries();
+    var W = threeContainerHolder.clientWidth, H = threeContainerHolder.clientHeight;
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var frag = document.createDocumentFragment();
+    entries.forEach(function(e){
+      var geo = resolveDimLinePoints(e);
+      var sp1 = projectToPixel(geo.p1, W, H);
+      var sp2 = projectToPixel(geo.p2, W, H);
+      var sl1 = projectToPixel(geo.linep1, W, H);
+      var sl2 = projectToPixel(geo.linep2, W, H);
+      if(sp1.behind && sp2.behind) return;
+      var cls = dimColorClass(e);
+      var hasOffset = (sl1.x!==sp1.x || sl1.y!==sp1.y || sl2.x!==sp2.x || sl2.y!==sp2.y);
+
+      function mkLine(a,b,extraClass){
+        var ln = document.createElementNS(svgNS,'line');
+        ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y);
+        ln.setAttribute('x2', b.x); ln.setAttribute('y2', b.y);
+        ln.setAttribute('class', extraClass+' '+cls);
+        frag.appendChild(ln);
+      }
+      // 보조선(측정점 → 치수선)
+      if(hasOffset){
+        mkLine(sp1, sl1, 'dim-ext');
+        mkLine(sp2, sl2, 'dim-ext');
+      }
+      // 치수선(메인)
+      mkLine(sl1, sl2, 'dim-main'+(e.dashed ? ' dim-dashed':''));
+
+      // 끝 눈금
+      if(!e.noTick){
+        var t1 = tickVec(sl1.x,sl1.y,sl2.x,sl2.y), t2 = tickVec(sl2.x,sl2.y,sl1.x,sl1.y);
+        var half = 4.5;
+        mkLine({x:sl1.x-t1.x*half,y:sl1.y-t1.y*half}, {x:sl1.x+t1.x*half,y:sl1.y+t1.y*half}, 'dim-tick');
+        mkLine({x:sl2.x-t2.x*half,y:sl2.y-t2.y*half}, {x:sl2.x+t2.x*half,y:sl2.y+t2.y*half}, 'dim-tick');
+      }
+
+      if(e.noLabel) return;
+      var pm = { x:(sl1.x+sl2.x)/2, y:(sl1.y+sl2.y)/2 };
+      var text = document.createElementNS(svgNS,'text');
+      text.setAttribute('x', pm.x); text.setAttribute('y', pm.y+4);
+      text.setAttribute('text-anchor','middle');
+      text.setAttribute('class', 'dim-label '+cls);
+      text.textContent = e.text;
+      frag.appendChild(text);
+    });
+
+    // 마우스가 가리키고 있는 변을 밝은 노란색으로 미리 보여줍니다(실제 측정선이 아니라 변 자체 위치).
+    if(dimHoverEdge){
+      var hp1 = projectToPixel(dimHoverEdge.p1, W, H);
+      var hp2 = projectToPixel(dimHoverEdge.p2, W, H);
+      if(!(hp1.behind && hp2.behind)){
+        var hoverLine = document.createElementNS(svgNS,'line');
+        hoverLine.setAttribute('x1', hp1.x); hoverLine.setAttribute('y1', hp1.y);
+        hoverLine.setAttribute('x2', hp2.x); hoverLine.setAttribute('y2', hp2.y);
+        hoverLine.setAttribute('class', 'dim-hover-line');
+        frag.appendChild(hoverLine);
+      }
+    }
+
+    dimOverlay.innerHTML = '';
+    dimOverlay.appendChild(frag);
+  }
+
+  // 스크린샷용: 캔버스 2D 컨텍스트에 동일한 치수 항목을 실제 픽셀 크기로 그려 넣습니다. (SVG와 동일한 레이아웃 로직)
+  function drawDimensionEntriesOnCanvas(ctx, widthPx, heightPx){
+    var entries = computeDimensionEntries();
+    if(!entries.length) return;
+    var scale = widthPx / Math.max(threeContainerHolder.clientWidth, 1);
+    entries.forEach(function(e){
+      var geo = resolveDimLinePoints(e);
+      var sp1 = projectToPixel(geo.p1, widthPx, heightPx);
+      var sp2 = projectToPixel(geo.p2, widthPx, heightPx);
+      var sl1 = projectToPixel(geo.linep1, widthPx, heightPx);
+      var sl2 = projectToPixel(geo.linep2, widthPx, heightPx);
+      if(sp1.behind && sp2.behind) return;
+      var strokeColor = e.color==='arch' ? '#1d1d1f' : '#2997ff';
+      var hasOffset = (sl1.x!==sp1.x || sl1.y!==sp1.y || sl2.x!==sp2.x || sl2.y!==sp2.y);
+
+      ctx.save();
+      ctx.strokeStyle = strokeColor;
+      // 보조선
+      if(hasOffset){
+        ctx.lineWidth = 1*scale; ctx.globalAlpha = 0.5;
+        ctx.beginPath(); ctx.moveTo(sp1.x,sp1.y); ctx.lineTo(sl1.x,sl1.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sp2.x,sp2.y); ctx.lineTo(sl2.x,sl2.y); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      // 치수선(메인)
+      ctx.lineWidth = 1.3*scale;
+      if(e.dashed) ctx.setLineDash([4*scale, 3*scale]); else ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(sl1.x,sl1.y); ctx.lineTo(sl2.x,sl2.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 끝 눈금
+      if(!e.noTick){
+        ctx.lineWidth = 1.6*scale;
+        var half = 4.5*scale;
+        var t1 = tickVec(sl1.x,sl1.y,sl2.x,sl2.y), t2 = tickVec(sl2.x,sl2.y,sl1.x,sl1.y);
+        ctx.beginPath(); ctx.moveTo(sl1.x-t1.x*half, sl1.y-t1.y*half); ctx.lineTo(sl1.x+t1.x*half, sl1.y+t1.y*half); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sl2.x-t2.x*half, sl2.y-t2.y*half); ctx.lineTo(sl2.x+t2.x*half, sl2.y+t2.y*half); ctx.stroke();
+      }
+      ctx.restore();
+      if(e.noLabel) return;
+
+      var pm = { x:(sl1.x+sl2.x)/2, y:(sl1.y+sl2.y)/2 };
+      ctx.save();
+      var fontSize = 11*scale;
+      ctx.font = '600 '+fontSize+'px "SF Pro Text", -apple-system, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // 흰색 테두리(halo)를 먼저 그려서 어떤 배경 위에서도 글자가 또렷하게 보이도록 합니다.
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3*scale;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(e.text, pm.x, pm.y+1*scale);
+      ctx.fillStyle = strokeColor;
+      ctx.fillText(e.text, pm.x, pm.y+1*scale);
+      ctx.restore();
+    });
+  }
+
+  btnDimToggle.addEventListener('click', function(){
+    dimEnabled = !dimEnabled;
+    btnDimToggle.classList.toggle('active', dimEnabled);
+    dimOptionsPanel.style.display = dimEnabled ? 'block' : 'none';
+    if(dimEnabled){
+      // 치수 표시를 켜면 배치 편집 중이던 선택 상태를 모두 해제해, 모델링 기능이 켜져 있지
+      // 않은 깨끗한 상태에서 변 클릭만으로 조작하게 합니다.
+      multiSelectedArtworks = [];
+      selected = null;
+      selectedIslandWall = null;
+      selectedPanel.classList.remove('show');
+      islandWallPanel.classList.remove('show');
+      distHud.classList.remove('show');
+      updateArtworkListUI();
+      updateIslandWallListUI();
+    } else {
+      // 꺼도 선택했던 변 목록은 그대로 두어, 다시 켜면 표시했던 치수들이 그대로 돌아오게 합니다.
+      dimHoverEdge = null;
+      dimOverlay.innerHTML = '';
+    }
+  });
+  btnDimClear.addEventListener('click', function(){
+    clearDimSelections();
+  });
+  // 최소화된 상자에서도 펼치지 않고 바로 치수를 지울 수 있는 작은 버튼.
+  var btnDimClearMini = $('btn-dim-clear-mini');
+  if(btnDimClearMini){
+    btnDimClearMini.addEventListener('click', function(){
+      clearDimSelections();
+    });
+  }
+  if(btnDimMinimize){
+    btnDimMinimize.addEventListener('click', function(){
+      var nowMin = dimOptionsPanel.classList.toggle('minimized');
+      btnDimMinimize.textContent = nowMin ? '+' : '−';
+      btnDimMinimize.title = nowMin ? '펼치기' : '최소화';
+      btnDimMinimize.setAttribute('aria-label', btnDimMinimize.title);
+    });
   }
 
   /* =========================================================
@@ -3933,7 +5028,18 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
   btnScreenshot.addEventListener('click', function(){
     if(!renderer) return;
     renderer.render(scene, camera);
-    var url = renderer.domElement.toDataURL('image/png');
+    var url;
+    if(dimEnabled){
+      var src = renderer.domElement;
+      var out = document.createElement('canvas');
+      out.width = src.width; out.height = src.height;
+      var ctx = out.getContext('2d');
+      ctx.drawImage(src, 0, 0);
+      drawDimensionEntriesOnCanvas(ctx, out.width, out.height);
+      url = out.toDataURL('image/png');
+    } else {
+      url = renderer.domElement.toDataURL('image/png');
+    }
     var a = document.createElement('a');
     a.href = url; a.download = 'exhibition-view-'+Date.now()+'.png';
     a.click();
@@ -3949,9 +5055,9 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     islandSegments=[]; islandDrawStart=null; islandWallMode=false;
     artworks=[]; figures=[]; selected=null;
     points=[]; polyClosed=false; openEdges={}; openingMode=false; img=null;
+    scaleEdgeIdx=-1; syncScaleWallMode(); resetFpZoom();
     fpEmpty.style.display='block';
     fpCanvasWrap.style.display='none';
-    autoDetectRow.style.display='none';
     traceHint.style.display='none';
     traceControls.style.display='none';
     scaleInputs.style.display='none';
@@ -3964,6 +5070,13 @@ var amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
     stepFooter.classList.add('hidden');
     vpHud.classList.add('hidden');
     lensHud.classList.add('hidden');
+    dimToggleWrap.classList.add('hidden');
+    dimEnabled = false;
+    btnDimToggle.classList.remove('active');
+    dimOptionsPanel.style.display = 'none';
+    clearDimSelections();
+    dimHoverEdge = null;
+    dimOverlay.innerHTML = '';
     showPostBuildZones(false);
     selectedPanel.classList.remove('show');
     distHud.classList.remove('show');
